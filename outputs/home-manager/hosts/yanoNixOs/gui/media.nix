@@ -9,7 +9,6 @@
       qimgv
       mpv
       spotify
-      totem
     ];
   };
 }
