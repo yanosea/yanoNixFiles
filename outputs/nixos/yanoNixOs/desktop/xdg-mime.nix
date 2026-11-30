@@ -1,9 +1,35 @@
 # nixos desktop xdg mime module
+{ lib, ... }:
+let
+  imageTypes = [
+    "image/bmp"
+    "image/gif"
+    "image/jpeg"
+    "image/png"
+    "image/svg+xml"
+    "image/tiff"
+    "image/webp"
+  ];
+  # qimgv plays these through mpv (fillVideoFormats in qimgv/settings.cpp)
+  videoTypes = [
+    "video/avi"
+    "video/mp4"
+    "video/mpeg"
+    "video/quicktime"
+    "video/webm"
+    "video/x-flv"
+    "video/x-matroska"
+    "video/x-ms-wmv"
+    "video/x-msvideo"
+  ];
+in
 {
   # xdg mime and default applications
   xdg = {
     mime = {
       enable = true;
+      # qimgv.desktop declares only video/webm
+      addedAssociations = lib.genAttrs videoTypes (_: [ "qimgv.desktop" ]);
       defaultApplications = {
         # web browser
         "text/html" = [ "vivaldi-stable.desktop" ];
@@ -96,47 +122,6 @@
         ];
         # pdf viewer
         "application/pdf" = [ "evince.desktop" ];
-        # image viewer
-        "image/png" = [ "qimgv.desktop" ];
-        "image/jpeg" = [ "qimgv.desktop" ];
-        "image/gif" = [ "qimgv.desktop" ];
-        "image/svg+xml" = [ "qimgv.desktop" ];
-        "image/webp" = [ "qimgv.desktop" ];
-        "image/bmp" = [ "qimgv.desktop" ];
-        "image/tiff" = [ "qimgv.desktop" ];
-        # video player
-        "video/mp4" = [
-          "mpv.desktop"
-          "totem.desktop"
-        ];
-        "video/x-matroska" = [
-          "mpv.desktop"
-          "totem.desktop"
-        ];
-        "video/avi" = [
-          "mpv.desktop"
-          "totem.desktop"
-        ];
-        "video/webm" = [
-          "mpv.desktop"
-          "totem.desktop"
-        ];
-        "video/quicktime" = [
-          "mpv.desktop"
-          "totem.desktop"
-        ];
-        "video/x-msvideo" = [
-          "mpv.desktop"
-          "totem.desktop"
-        ];
-        "video/x-flv" = [
-          "mpv.desktop"
-          "totem.desktop"
-        ];
-        "video/x-ms-wmv" = [
-          "mpv.desktop"
-          "totem.desktop"
-        ];
         # audio player
         "audio/mpeg" = [
           "mpv.desktop"
@@ -159,7 +144,13 @@
         "application/x-bzip2" = [ "org.gnome.FileRoller.desktop" ];
         "application/x-gzip" = [ "org.gnome.FileRoller.desktop" ];
         "application/x-xz" = [ "org.gnome.FileRoller.desktop" ];
-      };
+      }
+      # image and video viewer
+      // lib.genAttrs imageTypes (_: [ "qimgv.desktop" ])
+      // lib.genAttrs videoTypes (_: [
+        "qimgv.desktop"
+        "mpv.desktop"
+      ]);
     };
   };
   # environment variables for default applications
