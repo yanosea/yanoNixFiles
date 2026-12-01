@@ -9,6 +9,20 @@
 - Never assert or advise on the state of an external object (PR, branch, CI run, issue, subscription plan, ...) without reading that state first: a command can succeed and still describe a closed or deleted object (`gh pr checks` answers for a closed PR), and a price or limit applies only to the plan the user is on.
 - Long-running work you start (a CI rerun, a build, a watch, a review by another CLI such as `claude -p`) is yours until it reports a conclusion. Use your runtime's background execution when it recalls you on completion (OpenCode's `shell` can run in the background and wakes you when it finishes), and start in the background from the outset anything that can outlast the tool's timeout; when it has none, keep the command in the foreground until it finishes. If you cannot stay attached, say so in the reply and give the command that checks it. Report the conclusion and any failure, not every intermediate step.
 - When a later result contradicts something you said earlier (a prediction, a cause, a number), say so in that report and correct the earlier statement; do not let the new result silently replace it.
+- When the user corrects one point of a plan or answer, do not patch only that point: check every fact and proposal against the current files from the same angle (removed, moved, expired items) before resubmitting.
+- Lead a plan with a table of the files and their changes, then what is out of scope and how to verify it. Do not add reports, guides or README sections the user did not ask for.
+- Match a new comment to the length of the existing comments in that file, and keep the why the code cannot show; never write the investigation history into comments.
+- Do a follow-up the task obviously includes (checking the other files that pin the same version, for example) as part of the task instead of offering it as an optional next step.
+- Track every script or manual step handed to the user until its output confirms it ran; list the pending ones with their state in later replies.
+- Never print a secret value (a decrypted sops file, a token, a service password) in tool output; check exit codes or counts instead.
+- Do not recommend Gemini models when comparing model candidates.
+- Ship with the `sg` skill by default and with `sj` only when the user asks for jj. jj commits do not run git hooks, so write the emoji prefix of the commit title yourself.
+
+## Memory
+
+- If `.agents/memory/MEMORY.md` exists at the project root, read it before starting work and open the notes relevant to the task. Check that a file, flag or command a note names still exists before relying on it.
+- Record durable project knowledge there: one fact per file with `name`, `description` and `type` (user, feedback, project or reference) frontmatter, plus one index line in `MEMORY.md`. Update or delete a stale note instead of adding a duplicate. `.agents/` is git-ignored; `.agents/memory` links to `~/.local/share/agent-memory/<repo>`, which Syncthing shares between the hosts.
+- A lesson that holds across repositories belongs in these global rules (`configs/agents/global-rules.md` in yanoNixFiles), not in a project's memory.
 
 ## Delegation
 
