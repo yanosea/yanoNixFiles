@@ -12,6 +12,8 @@
       claude-powerline
       codex
       deja-vu
+      dsh
+      dsh-code
       grok-build
       graphify
       kiro-cli

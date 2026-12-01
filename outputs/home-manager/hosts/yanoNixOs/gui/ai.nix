@@ -5,6 +5,45 @@
   username,
   ...
 }:
+let
+  # deepseek harness ships no linux desktop app: run dsh web and show it in a
+  # vivaldi app window with its own profile, so the server stops with the window
+  dshDesktop = pkgs.writeShellApplication {
+    name = "dsh-desktop";
+    runtimeInputs = with pkgs; [
+      coreutils
+      gnugrep
+      libnotify
+    ];
+    text = ''
+      tmp=$(mktemp -d)
+      server=
+      trap '[ -z "$server" ] || kill "$server" 2>/dev/null; rm -rf "$tmp"' EXIT
+      cd "$HOME"
+      # a launcher has no interactive zsh, so the keys come from sops
+      ${pkgs.zsh}/bin/zsh -lc '
+        for key in FIRECRAWL_API_KEY OPENCODE_API_KEY TAVILY_API_KEY; do
+          export $key="$(cat "$XDG_DATA_HOME/sops/$key" 2>/dev/null)"
+        done
+        exec ${pkgs.dsh}/bin/dsh web --no-open --port 0
+      ' >"$tmp/log" 2>&1 &
+      server=$!
+      url=
+      for _ in $(seq 60); do
+        url=$(grep -m1 -o 'http://127\.0\.0\.1:[0-9]*/?token=[A-Za-z0-9_-]*' "$tmp/log" || true)
+        if [ -n "$url" ] || ! kill -0 "$server" 2>/dev/null; then break; fi
+        sleep 1
+      done
+      if [ -z "$url" ]; then
+        notify-send "DeepSeek Harness" "dsh web did not start" || true
+        exit 1
+      fi
+      "''${DSH_DESKTOP_BROWSER:-${pkgs.vivaldi}/bin/vivaldi}" \
+        --app="$url" --class=dsh-desktop --no-default-browser-check --no-first-run \
+        --user-data-dir="''${XDG_DATA_HOME:-$HOME/.local/share}/dsh-desktop/vivaldi"
+    '';
+  };
+in
 {
   # home
   home = {
@@ -13,7 +52,9 @@
       chatgpt
       claude-desktop
       comfyui
+      dshDesktop
       invokeai
+      opencode2-desktop
     ];
     file = {
       ".local/bin/start-comfyui" = {
@@ -401,6 +442,18 @@
           "d ${config.home.homeDirectory}/.local/share/invokeai 0755 - - -"
           "d ${config.home.homeDirectory}/.local/share/invokeai/models 0755 - - -"
         ];
+      };
+    };
+  };
+  # xdg
+  xdg = {
+    desktopEntries = {
+      dsh-desktop = {
+        name = "DeepSeek Harness";
+        genericName = "AI Coding Agent";
+        exec = "${dshDesktop}/bin/dsh-desktop";
+        icon = "utilities-terminal";
+        categories = [ "Development" ];
       };
     };
   };
