@@ -7,7 +7,7 @@ vim.notify = function() end
 local fixture = vim.fn.tempname()
 vim.fn.mkdir(fixture, "p")
 -- the tui wrappers find the same fixture under each cli's name
-for _, name in ipairs({ "opencode", "grok", "claude", "codex", "kiro-cli", "agy" }) do
+for _, name in ipairs({ "opencode", "grok", "claude", "codex", "dsh-code", "kiro-cli", "agy" }) do
 	vim.fn.writefile({
 		"#!/bin/sh",
 		'if test -n "$NVIM_AGENT_PTY_ARGS"; then printf "%s|%s%s\\n" "$*" "${CLAUDE_CODE_NO_FLICKER:+F}" "${CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN:+S}" >"$NVIM_AGENT_PTY_ARGS"; fi',
@@ -69,7 +69,7 @@ local function in_full_tab(win)
 	return layout.is_full(win) and #vim.api.nvim_tabpage_list_wins(vim.api.nvim_win_get_tabpage(win)) == 2
 end
 -- fullscreen on a real PTY: same job and buffers, prompt input still reaches it
-for _, kind in ipairs({ "claude_code", "codex", "kiro", "antigravity", "opencode", "grok" }) do
+for _, kind in ipairs({ "claude_code", "codex", "dsh", "kiro", "antigravity", "opencode", "grok" }) do
 	cases[#cases + 1] = {
 		name = kind .. " PTY fullscreen prompt reaches the job",
 		run = function()
@@ -128,6 +128,7 @@ for _, kind in ipairs({ "claude_code", "codex", "kiro", "antigravity", "opencode
 			local expected = ({
 				claude_code = { "|S", "|F" },
 				codex = { "--no-alt-screen|", "|" },
+				dsh = { "|", "|" },
 				kiro = { "|", "|" },
 				antigravity = { "|", "|" },
 				opencode = { "mini|", "|" },
@@ -180,7 +181,7 @@ for _, kind in ipairs({ "claude_code", "codex", "kiro", "antigravity", "opencode
 		end,
 	}
 end
-for _, kind in ipairs({ "antigravity", "kiro", "opencode", "grok" }) do
+for _, kind in ipairs({ "antigravity", "dsh", "kiro", "opencode", "grok" }) do
 	for _, hidden in ipairs({ false, true }) do
 		cases[#cases + 1] = {
 			name = kind .. " PTY multiline and " .. (hidden and "hidden" or "visible") .. " natural exit",
@@ -245,7 +246,7 @@ for _, kind in ipairs({ "antigravity", "kiro", "opencode", "grok" }) do
 		end,
 	}
 end
-for _, kind in ipairs({ "antigravity", "kiro", "opencode", "grok" }) do
+for _, kind in ipairs({ "antigravity", "dsh", "kiro", "opencode", "grok" }) do
 	cases[#cases + 1] = {
 		name = kind .. " PTY hidden resume terminates old process",
 		run = function()

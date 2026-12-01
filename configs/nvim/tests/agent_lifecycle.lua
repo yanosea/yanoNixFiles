@@ -85,6 +85,7 @@ local tuis = {
 	antigravity = { user_command = "Antigravity", job = "antigravity_job_id", resume = "agy -i /resume" },
 	kiro = { user_command = "Kiro", job = "kiro_job_id", resume = "kiro-cli --resume-picker" },
 	claude_code = { user_command = "ClaudeCode", job = "claude_job_id" },
+	dsh = { user_command = "Dsh", resume = "dsh-code --resume" },
 	codex = { user_command = "Codex", job = "codex_job_id" },
 }
 local function adapter(kind)
@@ -125,7 +126,7 @@ local cases = {}
 local function case(name, callback)
 	cases[#cases + 1] = { name = name, callback = callback }
 end
-for _, kind in ipairs({ "antigravity", "kiro", "opencode", "grok" }) do
+for _, kind in ipairs({ "antigravity", "dsh", "kiro", "opencode", "grok" }) do
 	case(kind .. " stale exit cannot close a reopened job", function()
 		local c = adapter(kind)
 		c.open()
@@ -265,7 +266,7 @@ for _, kind in ipairs({ "antigravity", "kiro", "opencode", "grok" }) do
 		end
 	end
 end
-for _, kind in ipairs({ "antigravity", "kiro", "opencode", "grok" }) do
+for _, kind in ipairs({ "antigravity", "dsh", "kiro", "opencode", "grok" }) do
 	case(kind .. " resume stops the hidden old job", function()
 		local c = adapter(kind)
 		c.open()
@@ -318,6 +319,7 @@ local renderers = {
 	codex = { split = "codex --no-alt-screen", full = "codex" },
 	antigravity = { split = "agy", full = "agy" },
 	kiro = { split = "kiro-cli", full = "kiro-cli" },
+	dsh = { split = "dsh-code", full = "dsh-code" },
 	opencode = { split = "opencode mini", full = "opencode" },
 	grok = { split = "grok --no-alt-screen", full = "grok" },
 }
@@ -334,7 +336,7 @@ local function full_windows(c)
 	local wins = vim.api.nvim_tabpage_list_wins(vim.api.nvim_win_get_tabpage(windows.terminal_win))
 	return #wins == 2 and vim.tbl_contains(wins, windows.terminal_win) and vim.tbl_contains(wins, windows.prompt_win)
 end
-for _, kind in ipairs({ "claude_code", "codex", "antigravity", "kiro", "opencode", "grok" }) do
+for _, kind in ipairs({ "claude_code", "codex", "antigravity", "dsh", "kiro", "opencode", "grok" }) do
 	case(kind .. " fullscreen covers the editor and keeps the prompt", function()
 		local c = adapter(kind)
 		c.open()
