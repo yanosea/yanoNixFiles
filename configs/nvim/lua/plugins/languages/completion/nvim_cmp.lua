@@ -31,7 +31,6 @@ return {
 			local source_names = {
 				buffer = "(buffer)",
 				calc = "(calc)",
-				codeium = "(codeium)",
 				copilot = "(copilot)",
 				emoji = "(emoji)",
 				luasnip = "(snippet)",
@@ -95,20 +94,16 @@ return {
 							vim_item.kind = icons.kind[vim_item.kind] or vim_item.kind
 							local source_icons = {
 								buffer = icons.ui and icons.ui.Text,
-								codeium = icons.misc and icons.misc.Robot,
 								copilot = icons.git and icons.git.Octoface,
 								emoji = icons.misc and icons.misc.Smiley,
 							}
 							local source_hl_groups = {
 								buffer = "CmpItemKindText",
-								codeium = "CmpItemKindCodeium",
 								copilot = "CmpItemKindCopilot",
 								emoji = "CmpItemKindEmoji",
 							}
 							if entry.source.name == "copilot" then
 								vim.api.nvim_set_hl(0, "CmpItemKindCopilot", { fg = colors.Green })
-							elseif entry.source.name == "codeium" then
-								vim.api.nvim_set_hl(0, "CmpItemKindCodeium", { fg = colors.Blue })
 							end
 							if source_icons[entry.source.name] then
 								vim_item.kind = source_icons[entry.source.name]
@@ -131,11 +126,6 @@ return {
 				},
 				sources = {
 					-- ai completion sources (highest priority)
-					{
-						name = "codeium",
-						max_item_count = 3,
-						priority = 1000,
-					},
 					{
 						name = "copilot",
 						max_item_count = 3,
@@ -215,8 +205,7 @@ return {
 						}
 						local entry = cmp.get_selected_entry()
 						local is_copilot = entry and entry.source.name == "copilot"
-						local is_codeium = entry and entry.source.name == "codeium"
-						if is_copilot or is_codeium then
+						if is_copilot then
 							confirm_opts.behavior = cmp.ConfirmBehavior.Replace
 							confirm_opts.select = true
 						elseif vim.api.nvim_get_mode().mode:sub(1, 1) == "i" then

@@ -89,32 +89,6 @@ return {
 				local index = math.ceil(line_ratio * #chars)
 				return chars[index]
 			end
-			-- define the function to get codeium status
-			local function get_codeium_status()
-				-- check if codeium is available and loaded
-				local ok, _ = pcall(require, "codeium")
-				if not ok then
-					return false
-				end
-				-- check if codeium config is available
-				local config_ok, config = pcall(require, "codeium.config")
-				if not config_ok or not config then
-					return false
-				end
-				-- check if codeium is enabled (multiple possible config paths)
-				if config.config then
-					-- check if codeium is generally enabled
-					if config.config.enable ~= nil then
-						return config.config.enable == true
-					end
-					-- fallback to cmp source check
-					if config.config.enable_cmp_source ~= nil then
-						return config.config.enable_cmp_source == true
-					end
-				end
-				-- if no specific config found, assume enabled if module loaded successfully
-				return true
-			end
 			-- define the function to get lsp info
 			local function get_lsp_info()
 				local buf_clients = vim.lsp.get_clients({ bufnr = 0 })
@@ -124,7 +98,6 @@ return {
 				end
 				local buf_client_names = {}
 				local copilot_active = false
-				local codeium_active = get_codeium_status()
 				local efm_active = false
 				local efm_tools = {}
 				-- each client
@@ -178,13 +151,9 @@ return {
 					vim.api.nvim_set_hl(0, "LualineCopilot", { fg = colors.Green })
 					ai_status = ai_status .. " %#LualineCopilot#" .. icons.git.Octoface .. " " .. "%*"
 				end
-				if codeium_active then
-					vim.api.nvim_set_hl(0, "LualineCodeium", { fg = colors.Blue })
-					ai_status = ai_status .. " %#LualineCodeium#" .. icons.misc.Robot .. " " .. "%*"
-				end
 				language_servers = language_servers .. ai_status
 				-- handle empty language servers case
-				if language_servers == "[]" and (copilot_active or codeium_active) then
+				if language_servers == "[]" and copilot_active then
 					-- remove leading space
 					return ai_status:sub(2)
 				elseif language_servers == "[]" then
