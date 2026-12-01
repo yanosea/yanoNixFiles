@@ -3,7 +3,7 @@
 # (SessionStart, async).
 #
 # The model ids that lib/ai-models.nix pins cannot be aliases:
-# ANTHROPIC_DEFAULT_OPUS_MODEL and friends reject `opus`/`fable` and take a full
+# ANTHROPIC_DEFAULT_OPUS_MODEL and friends reject `opus`/`sonnet` and take a full
 # id only, so a new release in a tier has to be noticed and written in. This
 # hook keeps a once-a-day snapshot of GET /v1/models on disk; the drift check
 # itself reads only that file, so a session never waits on the network.
