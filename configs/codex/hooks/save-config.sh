@@ -30,8 +30,8 @@ import re, sys
 
 live_path, dest_path = sys.argv[1], sys.argv[2]
 
-# headers whose whole section is machine state, not configuration
-DROP = re.compile(r'^\[+(hooks\.state|projects)[.\]]')
+# headers whose whole section is machine state or generated (mcp_servers), not configuration
+DROP = re.compile(r'^\[+(hooks\.state|mcp_servers|projects)[.\]]')
 
 lines = open(live_path, encoding='utf-8').readlines()
 

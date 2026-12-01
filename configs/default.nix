@@ -19,6 +19,7 @@ let
     && name != "copilot"
     && name != "kiro"
     && name != "codex"
+    && name != "dsh"
     && name != "grok"
     && name != "zsh"
   ) contents;
@@ -225,8 +226,20 @@ let
     spec:
     let
       match = builtins.match "([^/]+)/(.*)" spec;
+      name = builtins.head match;
     in
-    "${inputs.${builtins.head match}}/${builtins.elemAt match 1}";
+    "${pluginRootInputs.${name} or inputs.${name}}/${builtins.elemAt match 1}";
+  # plugin skills that call their scripts through ${CLAUDE_PLUGIN_ROOT}, with
+  # the variable replaced by the copy's own path for the clis without plugins
+  pluginRootInputs = lib.genAttrs [ "ecc" "ui-ux-pro-max" ] (
+    name:
+    pkgs.runCommand "${name}-plugin-root" { } ''
+      cp -r ${inputs.${name}} $out
+      chmod -R u+w $out
+      grep -rlF '${"$"}{CLAUDE_PLUGIN_ROOT}' $out --include=SKILL.md \
+        | xargs -r sed -i "s|\''${CLAUDE_PLUGIN_ROOT}|$out|g"
+    ''
+  );
   # the bare skills of configs/agents/plugins.conf (skill=) a cli gets, linked
   # under prefix by their folder name (graphify's by the package, in the
   # variant of the cli)
@@ -264,19 +277,8 @@ let
     "claude/CLAUDE.md".source = ./agents/global-rules.md;
     "claude/plugins.conf".text = claudePluginsConf;
     "claude/plugin-marketplaces.conf".text = claudeMarketplacesConf;
-    "claude/commands/handover.md".source = ./agents/skills/handover/SKILL.md;
-    "claude/commands/sg.md".source = ./agents/skills/sg/SKILL.md;
-    "claude/commands/sj.md".source = ./agents/skills/sj/SKILL.md;
-    "claude/skills/agent-loop" = {
-      source = ./agents/skills/agent-loop;
-      recursive = true;
-    };
-    "claude/skills/triage-update-pr" = {
-      source = ./agents/skills/triage-update-pr;
-      recursive = true;
-    };
     # the model ids come from lib/ai-models.nix so one tier list drives the
-    # `opusplan` slots, the subagent pin and openclaw's primary. `opus` is the
+    # `opusplan` slots and the subagent pin. `opus` is the
     # plan-mode slot and `sonnet` the execution one, whatever they resolve to
     "claude/settings.json".source = (pkgs.formats.json { }).generate "claude-settings.json" (
       lib.recursiveUpdate (builtins.fromJSON (builtins.readFile ./claude/settings.json)) {
@@ -401,33 +403,34 @@ let
       )
     )
   );
-  # configs/agents/mcp-servers.conf as opencode servers, read the way
-  # configs/antigravity/scripts/sync-mcp-servers.sh reads it: a `#` starts a
+  # configs/agents/mcp-servers.conf, one attribute per server: a `#` starts a
   # comment, and a row is `<name> [options] -- <command> [args...]` or
-  # `<name> -t http|sse <url>`. options: -e/--env KEY=VALUE, -t/--transport
-  mcpServers = lib.listToAttrs (
+  # `<name> -t http|sse [options] <url>`. options: -e/--env KEY=VALUE,
+  # -t/--transport, -<cli> to leave the server out of that cli
+  mcpClis = [
+    "antigravity"
+    "claude"
+    "codex"
+    "copilot"
+    "dsh"
+    "grok"
+    "kiro"
+    "opencode"
+  ];
+  mcpDeclared = lib.listToAttrs (
     map
       (
         line:
         let
           words = lib.filter (word: word != "") (lib.splitString " " line);
-          rest = lib.tail words;
-          split = lib.lists.findFirstIndex (word: word == "--") null rest;
-          flagged = rest != [ ] && lib.hasPrefix "-" (lib.head rest);
-          options =
-            if split != null then
-              lib.take split rest
-            else if flagged then
-              lib.init rest
-            else
-              [ ];
-          target =
-            if split != null then
-              lib.drop (split + 1) rest
-            else if flagged then
-              [ (lib.last rest) ]
-            else
-              rest;
+          split = lib.lists.findFirstIndex (word: word == "--") null words;
+          head = if split == null then words else lib.take split words;
+          isSkip = word: lib.hasPrefix "-" word && lib.elem (lib.removePrefix "-" word) mcpClis;
+          skip = map (lib.removePrefix "-") (lib.filter isSkip head);
+          rest = lib.filter (word: !isSkip word) (lib.tail head);
+          flagged = split == null && rest != [ ];
+          options = if flagged then lib.init rest else rest;
+          target = if split != null then lib.drop (split + 1) words else lib.optional flagged (lib.last rest);
           fail = throw "configs/agents/mcp-servers.conf: cannot read `${line}`";
           pairs =
             if lib.mod (builtins.length options) 2 != 0 then
@@ -443,7 +446,7 @@ let
             "--transport"
           ];
           transport = if transports == [ ] then "stdio" else lib.last transports;
-          environment = lib.listToAttrs (
+          env = lib.listToAttrs (
             map
               (
                 value:
@@ -470,23 +473,20 @@ let
         if words == [ ] || target == [ ] || unknown != [ ] then
           fail
         else if transport == "stdio" then
-          lib.nameValuePair (lib.head words) (
-            {
-              type = "local";
-              command = target;
-            }
-            // lib.optionalAttrs (environment != { }) { inherit environment; }
-          )
+          lib.nameValuePair (lib.head words) {
+            inherit transport env skip;
+            command = target;
+          }
         else if
           lib.elem transport [
             "http"
             "sse"
           ]
-          && environment == { }
+          && env == { }
           && builtins.length target == 1
         then
           lib.nameValuePair (lib.head words) {
-            type = "remote";
+            inherit transport skip;
             url = lib.head target;
           }
         else
@@ -500,6 +500,104 @@ let
         )
       )
   );
+  # the servers of one cli, each in that cli's own shape
+  mcpFor =
+    cli: render:
+    lib.mapAttrs (_: render) (lib.filterAttrs (_: server: !lib.elem cli server.skip) mcpDeclared);
+  stdioOf = server: {
+    command = lib.head server.command;
+    args = lib.tail server.command;
+  };
+  envOf = server: lib.optionalAttrs (server.env != { }) { inherit (server) env; };
+  mcpServers = mcpFor "opencode" (
+    server:
+    if server.transport == "stdio" then
+      {
+        type = "local";
+        inherit (server) command;
+      }
+      // lib.optionalAttrs (server.env != { }) { environment = server.env; }
+    else
+      {
+        type = "remote";
+        inherit (server) url;
+      }
+  );
+  # codex and grok share the [mcp_servers.<name>] table; codex gives a slow
+  # first `npx`/`uvx` start 30 seconds
+  mcpToml =
+    cli: extra:
+    (pkgs.formats.toml { }).generate "${cli}-mcp-servers.toml" {
+      mcp_servers = mcpFor cli (
+        server:
+        if server.transport == "stdio" then
+          stdioOf server // envOf server // extra
+        else
+          { inherit (server) url; }
+      );
+    };
+  # a config.toml with the [mcp_servers.*] tables of that cli appended
+  withMcpToml =
+    cli: base: extra:
+    pkgs.runCommand "${cli}-config.toml" { } ''
+      { cat ${base}; echo; cat ${mcpToml cli extra}; } > $out
+    '';
+  # copilot and kiro read a claude-style mcpServers json
+  copilotMcpConfig = (pkgs.formats.json { }).generate "copilot-mcp-config.json" {
+    mcpServers = mcpFor "copilot" (
+      server:
+      (
+        if server.transport == "stdio" then
+          { type = "local"; } // stdioOf server // envOf server
+        else
+          {
+            type = "http";
+            inherit (server) url;
+          }
+      )
+      // {
+        tools = [ "*" ];
+      }
+    );
+  };
+  # dsh and dsh-code take one dsh-mcp-client row per server in a patch layer;
+  # on-demand loading keeps two dozen servers out of every prompt
+  dshPatch = pkgs.writeText "dsh-cordis.patch.yml" (
+    builtins.readFile ./dsh/cordis.patch.yml
+    + "- "
+    + builtins.toJSON {
+      insert =
+        lib.mapAttrsToList
+          (name: config: {
+            id = "mcp-${name}";
+            name = "@deepseek-ai/dsh-mcp-client";
+            config = {
+              serverName = name;
+              toolLoading = "on-demand";
+            }
+            // config;
+          })
+          (
+            mcpFor "dsh" (
+              server:
+              if server.transport == "stdio" then
+                { transport = "stdio"; } // stdioOf server // envOf server
+              else
+                {
+                  transport = "streamable-http";
+                  inherit (server) url;
+                }
+            )
+          );
+    }
+    + "\n"
+  );
+  kiroMcpConfig = (pkgs.formats.json { }).generate "kiro-mcp.json" {
+    mcpServers = mcpFor "kiro" (
+      server:
+      if server.transport == "stdio" then stdioOf server // envOf server else { inherit (server) url; }
+    );
+  };
   # the shared plugins copilot installs, with their marketplaces, as the
   # settings.json keys for declarative install
   copilotSettings = pkgs.writeText "copilot-settings.json" (
@@ -542,24 +640,27 @@ let
   # kiro installs no plugins, so it gets the skill folders and steering files
   # of the shared packages
   kiroSkillEntries = sharedSkillLinks "kiro" ".kiro/skills";
-  # Codex discovers directory symlinks, but skips symlinked SKILL.md files.
-  sharedSkillEntries =
+  # configs/agents/skills and yomiyasu, each linked whole as prefix/<name>;
+  # Codex discovers directory symlinks, but skips symlinked SKILL.md files
+  ownSkillEntries =
+    prefix: recursive: withYomiyasu:
     lib.mapAttrs'
       (name: _: {
-        name = ".agents/skills/${name}";
+        name = "${prefix}/${name}";
         value = {
           source = ./agents/skills + "/${name}";
-          recursive = false;
+          inherit recursive;
         };
       })
       (
         lib.filterAttrs (
-          name: type:
-          type == "directory"
-          && name != "yomiyasu"
-          && builtins.pathExists (./agents/skills + "/${name}/SKILL.md")
+          name: type: type == "directory" && builtins.pathExists (./agents/skills + "/${name}/SKILL.md")
         ) (builtins.readDir ./agents/skills)
-      );
+      )
+    // lib.optionalAttrs withYomiyasu {
+      "${prefix}/yomiyasu".source = "${inputs.yomiyasu}/skills/yomiyasu";
+    };
+  sharedSkillEntries = ownSkillEntries ".agents/skills" false true;
 in
 {
   # home directory files
@@ -630,7 +731,7 @@ in
       # copied rather than symlinked: codex appends [hooks.state] and
       # [projects.*] to config.toml and cannot write to a store path
       copyCodexConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (
-        copyWritableConfig "codex" codexConfig
+        copyWritableConfig "codex" (withMcpToml "codex" codexConfig { startup_timeout_sec = 30; })
       );
       # copied rather than symlinked: grok writes back to config.toml
       # merged rather than replaced: agy keeps trustedWorkspaces in the same file
@@ -661,7 +762,7 @@ in
         fi
       '';
       copyGrokConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (
-        copyWritableConfig "grok" ./grok/config.toml
+        copyWritableConfig "grok" (withMcpToml "grok" ./grok/config.toml { })
         + ''
           $DRY_RUN_CMD cat ${./grok/pager.toml} >"$configDir/pager.toml"
         ''
@@ -685,18 +786,24 @@ in
         };
         recursive = true;
       };
-      # yomiyasu comes from its flake input; codex and opencode read it here
-      ".agents/skills/yomiyasu".source = "${inputs.yomiyasu}/skills/yomiyasu";
       # antigravity ignores XDG (settings.json and mcp_config.json are agy-managed)
       ".gemini/config/AGENTS.md".source = ./agents/global-rules.md;
       # kiro always includes AGENTS.md from its global steering directory
       ".kiro/steering/AGENTS.md".source = ./agents/global-rules.md;
+      ".kiro/settings/mcp.json".source = kiroMcpConfig;
+      # deepseek harness and dsh-code read a home-level patch from their own homes
+      ".dsh/cordis.patch.yml".source = dshPatch;
+      ".dsh-code/cordis.patch.yml".source = dshPatch;
       # copilot cli reads its user instructions from ~/.copilot
       ".copilot/copilot-instructions.md".source = ./agents/global-rules.md;
+      ".copilot/mcp-config.json".source = copilotMcpConfig;
+      # every declared server, for the claude and antigravity sync scripts
+      ".agents/mcp-servers.json".source = (pkgs.formats.json { }).generate "mcp-servers.json" mcpDeclared;
       ".gemini/config/skills" = {
         source = ./agents/skills;
         recursive = true;
       };
+      ".gemini/config/skills/yomiyasu".source = "${inputs.yomiyasu}/skills/yomiyasu";
       ".gemini/config/scripts" = {
         source = ./antigravity/scripts;
         recursive = true;
@@ -745,6 +852,7 @@ in
     }
     // sharedSkillEntries
     // kiroSkillEntries
+    // ownSkillEntries ".kiro/skills" false true
     // bareSkillEntries "agents" ".agents/skills"
     // bareSkillEntries "antigravity" ".gemini/config/skills"
     // bareSkillEntries "kiro" ".kiro/skills";
@@ -758,6 +866,8 @@ in
       // opencodeOverride
       // claudeConfigEntries
       // bareSkillEntries "claude" "claude/skills"
+      # yomiyasu reaches claude as a plugin
+      // ownSkillEntries "claude/skills" true false
       // claudeHistorySkill
       // codexConfigEntries
       // grokConfigEntries

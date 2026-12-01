@@ -48,35 +48,8 @@ official_marketplace_auto_installed = true
 name = "xAI Official"
 git = "https://github.com/xai-org/plugin-marketplace.git"
 
-[mcp_servers.comfyui]
-command = "npx"
-args = [
-    "-y",
-    "comfyui-mcp",
-]
-
-[mcp_servers.comfyui.env]
-COMFYUI_URL = "http://127.0.0.1:8188"
-
-[mcp_servers.invokeai]
-command = "uvx"
-args = [
-    "--from",
-    "invokeai-mcp-server",
-    "--with",
-    "mcp<2",
-    "python",
-    "-m",
-    "invokeai_mcp_server",
-]
-
-[mcp_servers.rea]
-command = "npx"
-args = [
-    "-y",
-    "rea-agents@6.7.0",
-    "mcp",
-]
+# configs/default.nix appends the [mcp_servers.<name>] tables of
+# configs/agents/mcp-servers.conf
 
 [[hooks.SessionStart]]
 

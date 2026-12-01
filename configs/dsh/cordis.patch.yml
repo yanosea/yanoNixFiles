@@ -1,0 +1,23 @@
+# home-level patch of DeepSeek Harness, linked as $DSH_HOME/cordis.patch.yml
+# for dsh (~/.dsh) and dsh-code (~/.dsh-code). it composes after every
+# profile's own cordis.patch.yml and replaces the whole llm-pi-ai entry, so
+# providers are declared here rather than in Settings -> Models.
+# OpenCode Go through its OpenAI Chat Completions path; the key is the Go
+# subscriber key credentials.zsh exports from sops
+- id: llm-pi-ai
+  config:
+    providers:
+      opencode-go:
+        api: openai-completions
+        apiKeyEnv: OPENCODE_API_KEY
+        baseURL: https://opencode.ai/inference/go/openai/v1
+        models:
+          - id: deepseek-v4.1-flash
+          - id: deepseek-v4-pro
+          - id: glm-5.3
+          - id: kimi-k3.1-pro
+# new sessions start on go instead of the official deepseek api, which has no key here
+- id: agent-default-model
+  config:
+    provider: opencode-go
+    model: deepseek-v4.1-flash
