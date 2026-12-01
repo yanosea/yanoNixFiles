@@ -1,6 +1,7 @@
 # shared cli modules for home
 {
   imports = [
+    ./agent-memory.nix
     ./ai.nix
     ./core.nix
     ./development.nix

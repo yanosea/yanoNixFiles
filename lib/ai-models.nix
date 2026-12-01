@@ -1,17 +1,18 @@
 # claude model tiers, most capable first
 let
-  # the aliases claude code ships (`fable`, `opus`) already follow the newest
+  # the aliases claude code ships (`opus`, `sonnet`) already follow the newest
   # release of each tier, but `ANTHROPIC_DEFAULT_*_MODEL` rejects an alias and
   # takes a full id only, so the current id of each tier is pinned here.
-  # check-model-drift.sh reports at session start when a tier has a newer one
+  # check-model-drift.sh reports at session start when a tier has a newer one.
+  # fable is left out: on pro it can bill to usage credits instead of the plan
   tiers = [
-    {
-      name = "fable";
-      id = "claude-fable-5-2";
-    }
     {
       name = "opus";
       id = "claude-opus-5-5";
+    }
+    {
+      name = "sonnet";
+      id = "claude-sonnet-5-5";
     }
   ];
 in

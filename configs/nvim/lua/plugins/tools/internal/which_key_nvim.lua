@@ -27,15 +27,24 @@ return {
 					},
 					{ "<LEADER>act", "<CMD>ClaudeCode<CR>", desc = "ai claude: toggle" },
 					{ "<LEADER>acf", "<CMD>ClaudeCodeFull<CR>", desc = "ai claude: fullscreen" },
-					-- ai: codex
-					{ "<LEADER>ad", group = "codex" },
+					-- ai: dsh
+					{ "<LEADER>ad", group = "dsh" },
 					{
 						"<LEADER>adr",
+						"<CMD>lua require('config.dsh').resume_session()<CR>",
+						desc = "ai dsh: resume",
+					},
+					{ "<LEADER>adt", "<CMD>Dsh<CR>", desc = "ai dsh: toggle" },
+					{ "<LEADER>adf", "<CMD>DshFull<CR>", desc = "ai dsh: fullscreen" },
+					-- ai: codex
+					{ "<LEADER>ae", group = "codex" },
+					{
+						"<LEADER>aer",
 						"<CMD>lua require('config.codex').resume_session()<CR>",
 						desc = "ai codex: resume",
 					},
-					{ "<LEADER>adt", "<CMD>Codex<CR>", desc = "ai codex: toggle" },
-					{ "<LEADER>adf", "<CMD>CodexFull<CR>", desc = "ai codex: fullscreen" },
+					{ "<LEADER>aet", "<CMD>Codex<CR>", desc = "ai codex: toggle" },
+					{ "<LEADER>aef", "<CMD>CodexFull<CR>", desc = "ai codex: fullscreen" },
 					-- ai: kiro
 					{ "<LEADER>ak", group = "kiro" },
 					{

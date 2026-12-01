@@ -29,6 +29,8 @@ description: Prepare the full jj (Jujutsu) ship sequence - issue, format, descri
      - multiple units: a `jj split <paths> -m "<message>"` per unit in commit order (the
        selected paths become the earlier commit), then `jj describe` for the last unit, which
        is what stays in `@`
+     - after the splits, `git log --stat main..@` so each commit's files can be checked
+       against its message before anything is pushed
   4. `jj bookmark create` command to create a bookmark matching `gh issue develop` default format:
      - format: `<issue-number>-<issue-title-in-kebab-case>` (e.g., `1154-hypr-migrate-windowrulev2-to-new-windowrule-syntax`)
      - use the first issue when there are several; every unit shares one bookmark

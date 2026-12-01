@@ -192,7 +192,6 @@ M.icons = {
 		Mason = "󱌣",
 		Package = "",
 		Pin = "󰐃",
-		Robot = "",
 		Smiley = "",
 		Squirrel = "",
 		Tag = "",

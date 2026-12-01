@@ -16,6 +16,8 @@ require("config.antigravity")
 require("config.grok")
 -- opencode integration if available
 require("config.opencode")
+-- dsh integration if available
+require("config.dsh")
 -- kiro integration if available
 require("config.kiro")
 -- discordo integration if available

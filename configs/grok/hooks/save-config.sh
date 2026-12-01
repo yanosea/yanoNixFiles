@@ -36,7 +36,7 @@ import os, re, sys
 
 live_path, dest_path, local_path = sys.argv[1], sys.argv[2], sys.argv[3]
 
-DROP = re.compile(r'^\[+(plugins|privacy)[.\]]')
+DROP = re.compile(r'^\[+(mcp_servers|plugins|privacy)[.\]]')
 KEY = re.compile(r'^\s*([A-Za-z0-9_.-]+|"[^"]*")\s*=')
 
 local_keys = set()

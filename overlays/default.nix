@@ -195,6 +195,62 @@ inputs: [
       inherit (llm-agents) claude-code;
       inherit (llm-agents) claude-desktop;
       inherit (llm-agents) codex;
+      inherit (llm-agents) dsh;
+      # dsh-code, a community tui on the dsh runtime it pins (the same release
+      # as llm-agents' dsh), built the way llm-agents builds dsh: the npm
+      # tarball ships npm-shrinkwrap.json, used as the lockfile, and the dsh
+      # packages inside get the same fixes for nixpkgs' node and NixOS
+      dsh-code = prev.buildNpmPackage rec {
+        pname = "dsh-code";
+        version = "0.2.2";
+        src = prev.runCommand "dsh-code-source" { nativeBuildInputs = [ prev.jq ]; } ''
+          mkdir -p $out
+          tar -xzf ${
+            prev.fetchurl {
+              url = "https://registry.npmjs.org/@tsingwill/dsh-code/-/dsh-code-${version}.tgz";
+              hash = "sha256-/VjXVvkArNhizj8v8GbgNGeA1ECEyme6bPCnVjOEvCg=";
+            }
+          } -C $out --strip-components=1
+          jq 'del(.devDependencies)' $out/package.json > $out/package.json.tmp
+          mv $out/package.json.tmp $out/package.json
+          cp $out/npm-shrinkwrap.json $out/package-lock.json
+        '';
+        npmDepsFetcherVersion = 2;
+        npmDepsHash = "sha256-l8Ve4o1fnUuF5ra012xVNw159KJojnmRCJOv9Le2U0w=";
+        npmFlags = [ "--omit=dev" ];
+        dontNpmBuild = true;
+        nativeBuildInputs = [ prev.makeWrapper ];
+        postInstall = ''
+          dsh=$out/lib/node_modules/@tsingwill/dsh-code/node_modules/@deepseek-ai
+          substituteInPlace $dsh/dsh-terminal-bash/lib/index.js \
+            --replace-fail '"/bin/bash"' '"${prev.lib.getExe prev.bashInteractive}"'
+          for f in index.js worker/profile-resolution-bootstrap.js; do
+            substituteInPlace $dsh/dsh-app-boot/lib/$f \
+              --replace-fail 'createRequire(import.meta.url)("node-addon-require-builtin")' \
+              '{ requireBuiltin: createRequire(import.meta.url) }'
+          done
+          substituteInPlace $dsh/dsh-experimental-inspector/lib/index.js \
+            --replace-fail 'execArgv: []' 'execArgv: ["--expose-internals"]'
+          # the launcher runs the dsh runtime in a child node of its own
+          substituteInPlace $out/lib/node_modules/@tsingwill/dsh-code/lib/cli/delegate.js \
+            --replace-fail '[bin, ...dshArgs]' '["--expose-internals", bin, ...dshArgs]'
+          rm $out/bin/dsh-code
+          makeWrapper ${prev.lib.getExe prev.nodejs} $out/bin/dsh-code \
+            --argv0 dsh-code \
+            --add-flags "--expose-internals" \
+            --add-flags "$out/lib/node_modules/@tsingwill/dsh-code/lib/bin.js"
+        '';
+        meta = {
+          description = "DeepSeek Harness terminal coding agent";
+          homepage = "https://github.com/guoxiucai/dsh-code";
+          license = prev.lib.licenses.mit;
+          mainProgram = "dsh-code";
+          platforms = [
+            "aarch64-darwin"
+            "x86_64-linux"
+          ];
+        };
+      };
       grok-build = llm-agents.grok;
       # opencode 2; llm-agents names the binary opencode2 so it can sit beside
       # v1, and nothing here keeps v1. the shell exports api keys for other
@@ -216,6 +272,7 @@ inputs: [
               --unset OPENAI_BASE_URL \
               --set OPENCODE_DISABLE_CLAUDE_CODE 1
           '';
+      inherit (llm-agents) opencode2-desktop;
     }
   )
   ## invokeai

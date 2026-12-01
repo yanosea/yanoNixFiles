@@ -2,53 +2,55 @@
 # sync-mcp-servers.sh - Reconcile the user-scope MCP servers with the set
 # declared in configs/agents/mcp-servers.conf (SessionStart, async).
 #
-# The conf file is authoritative: missing servers are added, undeclared ones are
-# removed. User-scope MCP lives only in .claude.json, which Claude Code rewrites
-# at runtime and Nix cannot manage, so this hook is what keeps it declarative.
-# Use the project scope (`-s local`) for one-off servers; plugin-provided ones
-# are not user-scope and are never touched.
+# The conf file is authoritative: configs/default.nix writes it out as
+# ~/.agents/mcp-servers.json, and here missing or changed servers are
+# (re-)added and undeclared ones are removed. User-scope MCP lives only in
+# .claude.json, which Claude Code rewrites at runtime and Nix cannot manage, so
+# this hook is what keeps it declarative. Use the project scope (`-s local`) for
+# one-off servers; plugin-provided ones are not user-scope and are never touched.
 
 set -uo pipefail
 
 # keep any claude call on the subscription login; the sops api key would bill per token
 unset ANTHROPIC_API_KEY
 
-MCP_SERVERS_CONF="${HOME}/.agents/mcp-servers.conf"
+MCP_SERVERS_JSON="${HOME}/.agents/mcp-servers.json"
 CLAUDE_JSON="${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"
 
-[ ! -f "$MCP_SERVERS_CONF" ] && exit 0
-
-declared=""
-
-# --- add: declared but not registered ---------------------------------------
-while IFS= read -r line; do
-  # strip comments/blank lines
-  line="${line%%#*}"
-  line="$(echo "$line" | sed -E 's/^[[:space:]]+|[[:space:]]+$//g')"
-  [ -z "$line" ] && continue
-
-  name="${line%% *}"
-  rest="${line#* }"
-  declared="${declared} ${name}"
-
-  claude mcp get "$name" >/dev/null 2>&1 && continue
-
-  # shellcheck disable=SC2086
-  claude mcp add "$name" --scope user $rest 2>/dev/null || true
-done <"$MCP_SERVERS_CONF"
-
-# --- remove: registered in user scope but not declared ----------------------
-# .claude.json rather than `claude mcp list`, which mixes in plugin/project
-# servers and health-checks every one.
-[ ! -f "$CLAUDE_JSON" ] && exit 0
+[ ! -f "$MCP_SERVERS_JSON" ] && exit 0
 command -v jq >/dev/null 2>&1 || exit 0
 
+# the declared servers claude gets, in .claude.json's own shape
+desired=$(jq -c '
+  with_entries(select(.value.skip | index("claude") | not))
+  | map_values(
+      if .transport == "stdio" then
+        {type: "stdio", command: .command[0], args: .command[1:], env: .env}
+      else {type: .transport, url: .url} end)
+' "$MCP_SERVERS_JSON") || exit 0
+
+current='{}'
+[ -f "$CLAUDE_JSON" ] && current=$(jq -c '.mcpServers // {}' "$CLAUDE_JSON" 2>/dev/null || echo '{}')
+
+# --- add: declared but missing, or registered with other settings ------------
 while IFS= read -r name; do
   [ -z "$name" ] && continue
-  case " ${declared} " in
-  *" ${name} "*) continue ;;
-  esac
-  claude mcp remove "$name" --scope user 2>/dev/null || true
-done < <(jq -r '.mcpServers // {} | keys[]' "$CLAUDE_JSON" 2>/dev/null)
+  want=$(jq -c --arg n "$name" '.[$n]' <<<"$desired")
+  have=$(jq -c --arg n "$name" '.[$n] // {} | if .type == "stdio" or .command then
+      {type: "stdio", command, args: (.args // []), env: (.env // {})}
+    else {type, url} end' <<<"$current")
+  [ "$want" = "$have" ] && continue
+  claude mcp remove "$name" --scope user >/dev/null 2>&1 || true
+  claude mcp add-json "$name" "$want" --scope user >/dev/null 2>&1 || true
+done < <(jq -r 'keys[]' <<<"$desired")
+
+# --- remove: registered in user scope but not declared -----------------------
+# .claude.json rather than `claude mcp list`, which mixes in plugin/project
+# servers and health-checks every one.
+while IFS= read -r name; do
+  [ -z "$name" ] && continue
+  jq -e --arg n "$name" 'has($n)' <<<"$desired" >/dev/null && continue
+  claude mcp remove "$name" --scope user >/dev/null 2>&1 || true
+done < <(jq -r 'keys[]' <<<"$current")
 
 exit 0

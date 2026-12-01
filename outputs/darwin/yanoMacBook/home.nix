@@ -11,6 +11,10 @@
     # configs (dotfiles)
     ../../../configs
   ];
+  # agent memory: this host's syncthing device id in sops
+  agentMemory = {
+    deviceIdKey = "SYNCTHING_DEVICE_ID_YANOMACBOOK";
+  };
   # home
   home = {
     enableNixpkgsReleaseCheck = true;

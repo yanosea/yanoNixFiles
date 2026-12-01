@@ -143,6 +143,23 @@
         "type": "github"
       }
     },
+    "cursor-plugins": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795929512,
+        "narHash": "sha256-03rGST7sqTAAvywOdz3iwKgiSgy740uvYJoHuJeWzak=",
+        "owner": "cursor",
+        "repo": "plugins",
+        "rev": "4d5593ed7f5d978ab643800443aad3d8c131d289",
+        "type": "github"
+      },
+      "original": {
+        "owner": "cursor",
+        "repo": "plugins",
+        "rev": "4d5593ed7f5d978ab643800443aad3d8c131d289",
+        "type": "github"
+      }
+    },
     "darwin": {
       "inputs": {
         "nixpkgs": [
@@ -236,6 +253,23 @@
       "original": {
         "type": "file",
         "url": "https://install.determinate.systems/determinate-nixd/tag/v3.24.3/x86_64-linux"
+      }
+    },
+    "ecc": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1790895041,
+        "narHash": "sha256-YYQKYFyY17Z6UykhnX+r/t5Y8Ld4EHNrFvzo+Upnl0w=",
+        "owner": "affaan-m",
+        "repo": "ECC",
+        "rev": "c05b2d6614f62f6db0047669aa4eefb223d478f9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "affaan-m",
+        "ref": "v2.2.3",
+        "repo": "ECC",
+        "type": "github"
       }
     },
     "fenix": {
@@ -765,9 +799,11 @@
         "claude-history-darwin": "claude-history-darwin",
         "claude-history-linux": "claude-history-linux",
         "claude-history-src": "claude-history-src",
+        "cursor-plugins": "cursor-plugins",
         "darwin": "darwin",
         "deja-vu": "deja-vu",
         "determinate": "determinate",
+        "ecc": "ecc",
         "fenix": "fenix",
         "home-manager": "home-manager",
         "imozuru": "imozuru",
@@ -783,6 +819,7 @@
         "superpowers": "superpowers",
         "taste-skill": "taste-skill",
         "treefmt-nix": "treefmt-nix_2",
+        "ui-ux-pro-max": "ui-ux-pro-max",
         "yomiyasu": "yomiyasu"
       }
     },
@@ -948,6 +985,23 @@
         "owner": "numtide",
         "ref": "main",
         "repo": "treefmt-nix",
+        "type": "github"
+      }
+    },
+    "ui-ux-pro-max": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1786640903,
+        "narHash": "sha256-nqMRolK+lNhE0esQED2Q+9wdJEke7wGhWmZ9chQ0ma4=",
+        "owner": "nextlevelbuilder",
+        "repo": "ui-ux-pro-max-skill",
+        "rev": "a38d04c3d5c298c851dbe5e6ee1965ee3de42cb5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nextlevelbuilder",
+        "ref": "v2.15.0",
+        "repo": "ui-ux-pro-max-skill",
         "type": "github"
       }
     },

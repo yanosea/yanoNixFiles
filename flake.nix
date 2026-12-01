@@ -143,6 +143,15 @@
       url = "github:JuliusBrussee/caveman/v4.0.1";
       flake = false;
     };
+    # pstack (cursor/plugins has no release tags)
+    cursor-plugins = {
+      url = "github:cursor/plugins/4d5593ed7f5d978ab643800443aad3d8c131d289";
+      flake = false;
+    };
+    ecc = {
+      url = "github:affaan-m/ECC/v2.2.3";
+      flake = false;
+    };
     ponytail = {
       url = "github:DietrichGebert/ponytail/v5.3.2";
       flake = false;
@@ -153,6 +162,10 @@
     };
     taste-skill = {
       url = "github:Leonxlnx/taste-skill/v2.1.2";
+      flake = false;
+    };
+    ui-ux-pro-max = {
+      url = "github:nextlevelbuilder/ui-ux-pro-max-skill/v2.15.0";
       flake = false;
     };
     ## imozuru (a research skill every agent cli reads)
