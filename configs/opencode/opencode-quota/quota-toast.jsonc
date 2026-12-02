@@ -1,5 +1,8 @@
 {
-  // opencode go and zen; zen needs `opencode auth login opencode` (a console sign-in, not an api key)
+  // v5 settings: 6.x converts this once at first start into settings.jsonc beside it
+  // (written by the plugin, outside nix) and reads only that file afterwards, so this
+  // one stays as the seed for a new host. tuiCommandDisplay, formatStyle and
+  // maintainerAnnouncements do not carry over.
   "enabledProviders": ["opencode-go", "opencode"],
   "tuiCommandDisplay": "inline",
   // one line below the prompt, like the other clis' statusline
@@ -10,7 +13,6 @@
   "accountingDetail": "detailed",
   // five-hour, weekly and monthly
   "opencodeGoWindows": ["rolling", "weekly", "monthly"],
-  // 5.0.3 draws the sidebar panel either way; off only leaves it empty.
   // the collapsed panel shows go's five-hour row
   "tuiSidebarPanel": { "enabled": true, "opencodeGoPreferredWindow": "rolling" },
   "enableToast": false,
