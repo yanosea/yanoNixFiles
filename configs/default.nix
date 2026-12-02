@@ -2,6 +2,7 @@
 {
   agentPackages,
   aiModels,
+  config,
   inputs,
   lib,
   pkgs,
@@ -368,7 +369,19 @@ let
           )
         ) (agentPackages.for "opencode");
         mcp = {
-          servers = mcpServers;
+          servers = mcpServers // {
+            # browse needs the store path (the service env has no useful PATH);
+            # the vendor pairs pool with a fixed cwd
+            browse = {
+              type = "local";
+              command = [
+                "${pkgs.browse}/bin/browse"
+                "mcp"
+              ];
+              cwd = config.home.homeDirectory;
+              pool = true;
+            };
+          };
         };
       };
     }

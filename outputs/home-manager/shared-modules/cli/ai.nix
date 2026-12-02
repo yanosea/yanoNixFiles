@@ -7,6 +7,7 @@
       agentsview
       anthy
       antigravity-cli
+      browse
       claude-code
       claude-history
       claude-powerline
