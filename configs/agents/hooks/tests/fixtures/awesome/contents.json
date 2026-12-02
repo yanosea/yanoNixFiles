@@ -1,0 +1,74 @@
+[
+  {
+    "name": "alpha.yaml",
+    "sha": "sha-alpha",
+    "type": "file",
+    "download_url": "https://raw.githubusercontent.com/awesome-opencode/awesome-opencode/main/data/plugins/alpha.yaml"
+  },
+  {
+    "name": "bravo.yaml",
+    "sha": "sha-bravo",
+    "type": "file",
+    "download_url": "https://raw.githubusercontent.com/awesome-opencode/awesome-opencode/main/data/plugins/bravo.yaml"
+  },
+  {
+    "name": "charlie.yaml",
+    "sha": "sha-charlie",
+    "type": "file",
+    "download_url": "https://raw.githubusercontent.com/awesome-opencode/awesome-opencode/main/data/plugins/charlie.yaml"
+  },
+  {
+    "name": "delta.yaml",
+    "sha": "sha-delta",
+    "type": "file",
+    "download_url": "https://raw.githubusercontent.com/awesome-opencode/awesome-opencode/main/data/plugins/delta.yaml"
+  },
+  {
+    "name": "echo.yaml",
+    "sha": "sha-echo",
+    "type": "file",
+    "download_url": "https://raw.githubusercontent.com/awesome-opencode/awesome-opencode/main/data/plugins/echo.yaml"
+  },
+  {
+    "name": "foxtrot.yaml",
+    "sha": "sha-foxtrot",
+    "type": "file",
+    "download_url": "https://raw.githubusercontent.com/awesome-opencode/awesome-opencode/main/data/plugins/foxtrot.yaml"
+  },
+  {
+    "name": "golf.yaml",
+    "sha": "sha-golf",
+    "type": "file",
+    "download_url": "https://raw.githubusercontent.com/awesome-opencode/awesome-opencode/main/data/plugins/golf.yaml"
+  },
+  {
+    "name": "hotel.yaml",
+    "sha": "sha-hotel",
+    "type": "file",
+    "download_url": "https://raw.githubusercontent.com/awesome-opencode/awesome-opencode/main/data/plugins/hotel.yaml"
+  },
+  {
+    "name": "india.yaml",
+    "sha": "sha-india",
+    "type": "file",
+    "download_url": "https://raw.githubusercontent.com/awesome-opencode/awesome-opencode/main/data/plugins/india.yaml"
+  },
+  {
+    "name": "juliet.yaml",
+    "sha": "sha-juliet",
+    "type": "file",
+    "download_url": "https://raw.githubusercontent.com/awesome-opencode/awesome-opencode/main/data/plugins/juliet.yaml"
+  },
+  {
+    "name": "kilo.yaml",
+    "sha": "sha-kilo",
+    "type": "file",
+    "download_url": "https://raw.githubusercontent.com/awesome-opencode/awesome-opencode/main/data/plugins/kilo.yaml"
+  },
+  {
+    "name": "README.md",
+    "sha": "sha-readme",
+    "type": "file",
+    "download_url": "https://raw.githubusercontent.com/awesome-opencode/awesome-opencode/main/data/plugins/README.md"
+  }
+]

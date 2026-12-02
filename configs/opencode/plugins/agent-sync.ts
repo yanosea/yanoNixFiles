@@ -11,6 +11,7 @@ export const SCRIPTS = [
   ".gemini/config/scripts/sync-mcp-servers.sh",
   ".gemini/config/scripts/sync-plugins.sh",
   ".gemini/config/scripts/save-settings.sh",
+  ".config/opencode/scripts/sync-plugins.sh",
 ]
 // the background service outlives sessions, so the first prompt of a session
 // stands in for its start, and sessions close together share one run
@@ -19,6 +20,8 @@ export const LOCK = ".cache/agent-sync/run.lock"
 // sync-plugins.sh leaves the plugins.conf review here; the service is long-lived,
 // so each text reaches the agent once per process, not every session
 export const NOTICE = ".cache/antigravity-plugin-sync/notice.txt"
+// the opencode-side review, written by the opencode sync script
+export const OPENCODE_NOTICE = ".cache/opencode-plugin-sync/notice.txt"
 
 // one shell runs the scripts in turn; a run already holding the lock (another
 // opencode process) wins, and a lock left by a killed run expires in an hour.
@@ -51,15 +54,21 @@ export function chores(run = detached, home = homedir(), now = Date.now) {
   }
 }
 
+// each file has its own last text, so a change in one does not repeat the other
 export function notices(home = homedir()) {
-  const shown = new Set<string>()
+  const last = new Map<string, string>()
   return (): string | undefined => {
-    try {
-      const text = readFileSync(join(home, NOTICE), "utf8").trim()
-      if (!text || shown.has(text)) return
-      shown.add(text)
-      return text
-    } catch {}
+    const changed: string[] = []
+    for (const file of [NOTICE, OPENCODE_NOTICE]) {
+      let text = ""
+      try {
+        text = readFileSync(join(home, file), "utf8").trim()
+      } catch {}
+      if (!text || last.get(file) === text) continue
+      last.set(file, text)
+      changed.push(text)
+    }
+    return changed.length ? changed.join("\n\n") : undefined
   }
 }
 

@@ -1,0 +1,87 @@
+{
+  "acme/alpha": {
+    "stars": 100,
+    "created_days": 100,
+    "pushed_days": 10,
+    "top": [
+      "README.md",
+      "skills"
+    ]
+  },
+  "acme/bravo": {
+    "stars": 80,
+    "created_days": 100,
+    "pushed_days": 10,
+    "top": [
+      "README.md",
+      "package.json"
+    ]
+  },
+  "acme/charlie": {
+    "stars": 60,
+    "created_days": 100,
+    "pushed_days": 10,
+    "top": [
+      ".mcp.json",
+      "README.md"
+    ]
+  },
+  "acme/delta": {
+    "stars": 50,
+    "created_days": 100,
+    "pushed_days": 10,
+    "top": [
+      "README.md"
+    ]
+  },
+  "acme/echo": {
+    "stars": 40,
+    "created_days": 100,
+    "pushed_days": 10,
+    "top": [
+      "README.md",
+      "hooks",
+      "package.json"
+    ]
+  },
+  "acme/foxtrot": {
+    "stars": 30,
+    "created_days": 100,
+    "pushed_days": 10,
+    "top": [
+      "README.md"
+    ]
+  },
+  "acme/golf": {
+    "stars": 26,
+    "created_days": 100,
+    "pushed_days": 10,
+    "top": [
+      "README.md"
+    ]
+  },
+  "acme/hotel": {
+    "stars": 10,
+    "created_days": 100,
+    "pushed_days": 10,
+    "top": [
+      "README.md"
+    ]
+  },
+  "acme/india": {
+    "stars": 500,
+    "created_days": 5,
+    "pushed_days": 1,
+    "top": [
+      "README.md"
+    ]
+  },
+  "acme/juliet": {
+    "stars": 200,
+    "created_days": 400,
+    "pushed_days": 200,
+    "top": [
+      "README.md"
+    ]
+  }
+}
