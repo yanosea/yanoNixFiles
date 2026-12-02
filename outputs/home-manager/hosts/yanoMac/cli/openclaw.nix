@@ -67,8 +67,12 @@ let
   # account"); re-declaring keeps the binding, so `openclaw automations rm` it
   # and switch again
   managerModel = "opencode-go/deepseek-v4.1-flash";
-  # explore and worker
-  goModel = "opencode-go/claude-haiku-5-5";
+  # explore reads many files and reports; worker implements. haiku is the cheap
+  # fast reader, while deepseek writes code better (Terminal-Bench 90.6 against
+  # 39.2 vendor, DeepSWE 74.2 against 66.9 for glm-5.3) and costs less of the
+  # shared Go allowance per output token
+  exploreModel = "opencode-go/claude-haiku-5-5";
+  workerModel = "opencode-go/deepseek-v4.1-flash";
   # the opencode roles (configs/opencode/agents), as agents main and dev spawn
   # across agents: a child of the same agent keeps the parent's tools, so
   # only a separate agent can be read-only. each reads the AGENTS.md in its
@@ -84,24 +88,27 @@ let
   helperRoles = {
     explore = {
       name = "read-only research";
-      model = goModel;
+      model = exploreModel;
       deny = readOnly;
     };
     worker = {
       name = "isolated implementation";
-      model = goModel;
+      model = workerModel;
       deny = [ ];
     };
-    # deliberates the way forward and the helper-usage policy; never edits
+    # deliberates the way forward and the helper-usage policy; never edits. it is
+    # an input to the manager, not a second planner, so it runs the manager's model
     smart = {
       name = "approach deliberation";
-      model = "opencode-go/kimi-k3.1-pro";
+      model = managerModel;
       deny = readOnly;
     };
-    # the opencode planner: reads and plans before any edit, never edits
+    # the opencode planner: reads and plans before any edit, never edits. like
+    # opencode's plan mode, it runs the manager's model; deepseek-v4-pro was not
+    # better on the coding benchmarks and used 22x the allowance per output token
     planner = {
       name = "read-only planning";
-      model = "opencode-go/deepseek-v4-pro";
+      model = managerModel;
       deny = readOnly;
     };
     # another family than the manager, so it does not favour its own output
