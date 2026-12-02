@@ -63,6 +63,67 @@ inputs: [
       };
     }
   )
+  ## browse
+  (
+    _final: prev:
+    let
+      # version and hashes from https://anoma.ly/release/browse/cli/stable.json;
+      # copy each target's url as is: the macos-arm64 key names a darwin-arm64 file
+      # the extension updates on its own, so an older cli can skew the protocol
+      srcs = {
+        aarch64-darwin = prev.fetchurl {
+          url = "https://anoma.ly/release/browse/files/d63b30d9b89d05070a3310d2d80435e06ab9cc35216b801acc68f969e14202bf/opencode-browse-darwin-arm64-0.1.5.tgz";
+          hash = "sha256-1jsw2bidBQcKMxDS2AQ14Gq5zDUha4AazGj5aeFCAr8=";
+        };
+        x86_64-linux = prev.fetchurl {
+          # baseline: no avx2, so one binary covers every x86_64 host
+          url = "https://anoma.ly/release/browse/files/68144894a5fe297adca48ec8796fc76bc8047f0b07193babeb71fe5266fc3c22/opencode-browse-linux-x64-baseline-0.1.5.tgz";
+          hash = "sha256-aBRIlKX+KXrcpI7IeW/Ha8gEfwsHGTur63H+Umb8PCI=";
+        };
+      };
+      system = prev.stdenv.hostPlatform.system;
+    in
+    prev.lib.optionalAttrs (srcs ? ${system}) {
+      browse = prev.stdenv.mkDerivation {
+        pname = "browse";
+        version = "0.1.5";
+        src = srcs.${system};
+        sourceRoot = "package";
+        nativeBuildInputs = [
+          prev.makeWrapper
+        ]
+        ++ prev.lib.optionals prev.stdenv.hostPlatform.isLinux [
+          prev.autoPatchelfHook
+        ];
+        buildInputs = prev.lib.optionals prev.stdenv.hostPlatform.isLinux [
+          prev.stdenv.cc.cc.lib
+        ];
+        dontConfigure = true;
+        dontBuild = true;
+        # prebuilt binary
+        dontStrip = true;
+        # the relay restarts itself from current_exe, so keep the real binary
+        # in libexec and turn off the update a store path cannot take
+        installPhase = ''
+          runHook preInstall
+          mkdir -p $out/bin $out/libexec/browse
+          install -m555 bin/browse $out/libexec/browse/browse
+          makeWrapper $out/libexec/browse/browse $out/bin/browse --set-default OPENCODE_BROWSER_AUTO_UPDATE off
+          runHook postInstall
+        '';
+        meta = {
+          description = "The browse browser relay and mcp server for opencode";
+          homepage = "https://github.com/anomalyco/browse";
+          license = prev.lib.licenses.mit;
+          mainProgram = "browse";
+          platforms = [
+            "aarch64-darwin"
+            "x86_64-linux"
+          ];
+        };
+      };
+    }
+  )
   ## deja-vu
   (_final: prev: {
     # stdlib only with cgo off, so a source build covers every platform

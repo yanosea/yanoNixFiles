@@ -26,17 +26,21 @@ let
     rm -f "$HOME/.config/AquaSKK/DictionarySet.plist"
     rm -f "$HOME/.config/AquaSKK/BlacklistApps.plist"
   '';
+  # the browse installer turns the generated file into a real one
+  rmOpencodeJson = ''
+    rm -f "$HOME/.config/opencode/opencode.json"
+  '';
   # shared host shapes: the nixos hosts share system and osType and default to
   # removing CLAUDE.md, and the mac hosts are identical
   nixosHost = {
     system = "x86_64-linux";
     osType = "nixos";
-    preHomeCommands = rmClaudeMd;
+    preHomeCommands = rmClaudeMd + rmOpencodeJson;
   };
   macHost = {
     system = "aarch64-darwin";
     osType = "darwin";
-    preHomeCommands = rmAquaSkk + rmClaudeMd;
+    preHomeCommands = rmAquaSkk + rmClaudeMd + rmOpencodeJson;
   };
   # host configurations; the attribute name is the hostname
   hosts =
@@ -52,10 +56,13 @@ let
       {
         # nixos
         yanoNixOs = nixosHost // {
-          preHomeCommands = rmClaudeMd + ''
-            rm -fr "$HOME/.config/fcitx5/config"
-            rm -fr "$HOME/.config/fcitx5/profile"
-          '';
+          preHomeCommands =
+            rmClaudeMd
+            + rmOpencodeJson
+            + ''
+              rm -fr "$HOME/.config/fcitx5/config"
+              rm -fr "$HOME/.config/fcitx5/profile"
+            '';
         };
         # nixos (wsl)
         yanoNixOsWsl = nixosHost;
