@@ -179,6 +179,7 @@ else
     [ -n "$gone" ] && printf '%s\n%s\n' "Listed in configs/antigravity/plugins.conf but gone from their marketplace:" "$gone"
     # shellcheck disable=SC2016 # backticks are literal text for the agent
     printf '%s\n' 'Ask the user (in Japanese) about each new plugin and add it as `[x] name` or `[ ] name` (undecided ones stay `[ ]`), in ASCII order with the `#` column and an English category comment like the surrounding lines, and refresh the header counts. Delete the gone ones (a shared one is declared in configs/agents/plugins.conf instead) and tell the user which were dropped. Changes apply after `nix run .#update`.'
+    printf '%s\n' 'For opencode, a plugin with a skills/ directory can add opencode=skills:<input>/<path> to configs/agents/plugins.conf plus a flake input and nix flake lock --update-input <input>. One with hooks or .mcp.json is not converted automatically; propose a configs/agents/mcp-servers.conf line only if its MCP is what matters. A root SKILL.md without skills/ waits. Ask in Japanese before adding any opencode row.'
   } >"$NOTICE.tmp" && mv "$NOTICE.tmp" "$NOTICE"
 fi
 
