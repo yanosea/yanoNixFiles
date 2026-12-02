@@ -53,6 +53,7 @@ echo "$url" >>"$FAKE_LOG"
 case "$url" in
   https://api.github.com/repos/anomalyco/opencode/releases*) file=opencode/releases.json ;;
   https://api.github.com/repos/awesome-opencode/awesome-opencode/contents/data/plugins) file=awesome/contents.json ;;
+  https://models.dev/api.json) file=models/api.json ;;
   https://raw.githubusercontent.com/*) file=awesome/plugins/$(basename "$url") ;;
   https://api.github.com/repos/*) file=repos/$(echo "$url" | sed -E 's#^https://api.github.com/repos/##; s#/#__#g').json ;;
   *) exit 22 ;;
@@ -185,6 +186,28 @@ describe("agent-sync", () => {
   test("the opencode sync script is the last of the scripts", () => {
     expect(plugin.SCRIPTS.at(-1)).toBe(".config/opencode/scripts/sync-plugins.sh")
     expect(plugin.OPENCODE_NOTICE).toBe(".cache/opencode-plugin-sync/notice.txt")
+  })
+
+  test("the models script runs just before the plugin script, and its notice joins the others", () => {
+    expect(plugin.SCRIPTS.at(-2)).toBe(".config/opencode/scripts/sync-models.sh")
+    expect(plugin.MODELS_NOTICE).toBe(".cache/opencode-models-sync/notice.txt")
+    mkdirSync(join(home, plugin.MODELS_NOTICE, ".."), { recursive: true })
+    mkdirSync(join(home, plugin.OPENCODE_NOTICE, ".."), { recursive: true })
+    mkdirSync(join(home, plugin.NOTICE, ".."), { recursive: true })
+    const notice = plugin.notices(home)
+    writeFileSync(join(home, plugin.NOTICE), "antigravity: a")
+    writeFileSync(join(home, plugin.OPENCODE_NOTICE), "opencode: b")
+    writeFileSync(join(home, plugin.MODELS_NOTICE), "models: c")
+    expect(notice()).toBe("antigravity: a\n\nopencode: b\n\nmodels: c")
+    expect(notice()).toBeUndefined()
+    // a repeat of the models text alone is not shown again
+    writeFileSync(join(home, plugin.MODELS_NOTICE), "models: c")
+    expect(notice()).toBeUndefined()
+    writeFileSync(join(home, plugin.MODELS_NOTICE), "models: d")
+    expect(notice()).toBe("models: d")
+    rmSync(join(home, plugin.NOTICE))
+    rmSync(join(home, plugin.OPENCODE_NOTICE))
+    rmSync(join(home, plugin.MODELS_NOTICE))
   })
 
   test("both notice files are joined, and each is deduped on its own", () => {
@@ -387,5 +410,154 @@ describe("opencode sync script", () => {
     elapse(box)
     await sync(box)
     expect(read(box.noticePath)!).toContain("plugin lima (90 stars)")
+  })
+})
+
+// the models.dev watch: its own cache and notice, fed by the same fake curl
+const modelIds = ["deepseek-v4.1-flash", "glm-5.3", "hy4-flash", "kimi-k3.1-pro", "minimax-m3", "qwen3.8-flash"]
+function modelBox(edit?: (fx: string) => void) {
+  const box = sandbox(edit)
+  const cache = join(box.home, ".cache/opencode-models-sync")
+  return { ...box, cache, statePath: join(cache, "state.json"), noticePath: join(cache, "notice.txt"), stampPath: join(cache, "fetch.stamp") }
+}
+
+// the models in the fixture catalogue, edited in place before the next run
+function editModels(fx: string, edit: (models: Record<string, any>) => void) {
+  const file = join(fx, "models/api.json")
+  const doc = JSON.parse(readFileSync(file, "utf8"))
+  edit(doc["opencode-go"].models)
+  writeFileSync(file, JSON.stringify(doc))
+}
+
+async function syncModels(box: { home: string; fx: string; log: string }, env: Record<string, string> = {}) {
+  const proc = Bun.spawn([bash, join(import.meta.dir, "../../../opencode/scripts/sync-models.sh")], {
+    env: { HOME: box.home, PATH: fakeBin, FAKE_FIX: box.fx, FAKE_LOG: box.log, ...env },
+    stdout: "ignore",
+    stderr: "ignore",
+  })
+  return proc.exited
+}
+
+// the change lines of a notice; the header and the paragraph do not start with a dash
+const changeRows = (text: string | undefined) => (text ?? "").split("\n").filter((line) => line.startsWith("- "))
+
+describe("opencode models sync script", () => {
+  test("the first run records the baseline and announces nothing", async () => {
+    const box = modelBox()
+    expect(await syncModels(box)).toBe(0)
+    expect(read(box.noticePath)).toBeUndefined()
+    expect(Object.keys(JSON.parse(read(box.statePath)!).models).sort()).toEqual(modelIds)
+    expect(existsSync(box.stampPath)).toBe(true)
+  })
+
+  test("a new model is announced as one new line", async () => {
+    const box = modelBox()
+    await syncModels(box)
+    editModels(box.fx, (models) => {
+      models["mimo-v2.6-flash"] = { id: "mimo-v2.6-flash", name: "MiMo V2.6 Flash", limit: { context: 262144, output: 65536 }, cost: { input: 0.1, output: 0.2, cache_read: 0.01 } }
+    })
+    elapse(box)
+    await syncModels(box)
+    expect(changeRows(read(box.noticePath))).toEqual(["- new: mimo-v2.6-flash listed"])
+  })
+
+  test("a price change is announced as price", async () => {
+    const box = modelBox()
+    await syncModels(box)
+    editModels(box.fx, (models) => (models["glm-5.3"].cost.input = 0.7))
+    elapse(box)
+    await syncModels(box)
+    expect(changeRows(read(box.noticePath))).toEqual(["- price: glm-5.3 input 0.6->0.7, output 2.2->2.2, cache_read 0.11->0.11"])
+  })
+
+  test("a context change is announced as context", async () => {
+    const box = modelBox()
+    await syncModels(box)
+    editModels(box.fx, (models) => (models["glm-5.3"].limit.context = 300000))
+    elapse(box)
+    await syncModels(box)
+    expect(changeRows(read(box.noticePath))).toEqual(["- context: glm-5.3 context 200000->300000, output 131072->131072"])
+  })
+
+  test("a status change is announced as status", async () => {
+    const box = modelBox()
+    await syncModels(box)
+    editModels(box.fx, (models) => (models["minimax-m3"].status = "deprecated"))
+    elapse(box)
+    await syncModels(box)
+    expect(changeRows(read(box.noticePath))).toEqual(["- status: minimax-m3 status active->deprecated"])
+  })
+
+  test("a corrupt state is set aside and the run starts over as a first run", async () => {
+    const box = modelBox()
+    mkdirSync(box.cache, { recursive: true })
+    writeFileSync(box.statePath, "{")
+    expect(await syncModels(box)).toBe(0)
+    expect(Object.keys(JSON.parse(read(box.statePath)!).models).sort()).toEqual(modelIds)
+    expect(read(box.statePath + ".bad")).toBe("{")
+    expect(read(box.noticePath)).toBeUndefined()
+  })
+
+  test("the notice names the assignment files and asks for approval", async () => {
+    const box = modelBox()
+    await syncModels(box)
+    editModels(box.fx, (models) => (models["glm-5.3"].cost.input = 0.7))
+    elapse(box)
+    await syncModels(box)
+    const text = read(box.noticePath)!
+    expect(text).toContain("opencode.jsonc")
+    expect(text).toContain("exploreModel")
+    expect(text).toContain("wait for approval")
+  })
+
+  test("a model that disappears is announced as removed", async () => {
+    const box = modelBox()
+    await syncModels(box)
+    editModels(box.fx, (models) => delete models["qwen3.8-flash"])
+    elapse(box)
+    await syncModels(box)
+    expect(changeRows(read(box.noticePath))).toEqual(["- removed: qwen3.8-flash no longer listed"])
+    expect(Object.keys(JSON.parse(read(box.statePath)!).models)).not.toContain("qwen3.8-flash")
+  })
+
+  test("a run with no change removes the notice and keeps the state", async () => {
+    const box = modelBox()
+    await syncModels(box)
+    editModels(box.fx, (models) => (models["glm-5.3"].cost.input = 0.7))
+    elapse(box)
+    await syncModels(box)
+    const before = JSON.parse(read(box.statePath)!)
+    elapse(box)
+    await syncModels(box)
+    expect(read(box.noticePath)).toBeUndefined()
+    expect(JSON.parse(read(box.statePath)!)).toEqual(before)
+  })
+
+  test("a failed fetch keeps the previous state, notice and stamp", async () => {
+    const box = modelBox()
+    await syncModels(box)
+    editModels(box.fx, (models) => (models["glm-5.3"].cost.input = 0.7))
+    elapse(box)
+    await syncModels(box)
+    const state = read(box.statePath)
+    const notice = read(box.noticePath)
+    expect(notice).toBeDefined()
+    editModels(box.fx, (models) => (models["glm-5.3"].cost.input = 0.9))
+    const old = new Date(Date.now() - 2 * 86_400_000)
+    utimesSync(box.stampPath, old, old)
+    const stamp = statSync(box.stampPath).mtimeMs
+    await syncModels(box, { FAKE_CURL_FAIL: "1" })
+    expect(read(box.statePath)).toBe(state)
+    expect(read(box.noticePath)).toBe(notice)
+    expect(statSync(box.stampPath).mtimeMs).toBe(stamp)
+  })
+
+  test("a fresh stamp skips the network", async () => {
+    const box = modelBox()
+    mkdirSync(box.cache, { recursive: true })
+    writeFileSync(box.stampPath, "")
+    await syncModels(box)
+    expect(calls(box)).toEqual([])
+    expect(existsSync(box.statePath)).toBe(false)
   })
 })
