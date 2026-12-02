@@ -1,6 +1,7 @@
 # home ai module
 {
   config,
+  lib,
   pkgs,
   username,
   ...
@@ -380,6 +381,16 @@ in
         '';
       };
     };
+    activation = {
+      # a switch only restarts a changed unit, so a unit that died over a stray
+      # service stays dead. start it here; ExecStartPre frees the port first
+      opencodeService = lib.hm.dag.entryAfter [ "reloadSystemd" ] ''
+        if ! ${pkgs.systemd}/bin/systemctl --user is-active --quiet opencode.service; then
+          $DRY_RUN_CMD ${pkgs.systemd}/bin/systemctl --user start opencode.service \
+            || echo "opencode.service start failed; run it by hand" >&2
+        fi
+      '';
+    };
   };
   # systemd
   systemd = {
@@ -410,6 +421,11 @@ in
             ];
           };
           Service = {
+            # the cli starts its own `serve --service` when it finds none, and
+            # that stray holds the port, so this unit exits 0 and stays dead.
+            # kill it first; the bracket keeps the pattern out of pkill's own
+            # match, and the dash makes a miss harmless
+            ExecStartPre = "-${pkgs.procps}/bin/pkill -f '[s]erve --service'";
             # a login shell for the same PATH and XDG dirs as a terminal; the
             # tavily and premium keys are otherwise only exported by interactive zsh.
             # $$ keeps systemd from expanding the variables itself. the store
@@ -420,7 +436,7 @@ in
             Type = "exec";
             ExecReload = "${pkgs.opencode}/bin/opencode reload";
             ExecStart = "${pkgs.zsh}/bin/zsh -lc 'export FIRECRAWL_API_KEY=\"$$(cat \"$$XDG_DATA_HOME/sops/FIRECRAWL_API_KEY\" 2>/dev/null)\" OPENCODE_PREMIUM_API_KEY=\"$$(cat \"$$XDG_DATA_HOME/sops/OPENCODE_PREMIUM_API_KEY\" 2>/dev/null)\" TAVILY_API_KEY=\"$$(cat \"$$XDG_DATA_HOME/sops/TAVILY_API_KEY\" 2>/dev/null)\"; exec ${pkgs.opencode}/bin/opencode serve --service'";
-            Restart = "on-failure";
+            Restart = "always";
             RestartSec = 10;
           };
           Install = {
