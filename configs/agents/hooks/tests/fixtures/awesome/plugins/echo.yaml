@@ -1,0 +1,3 @@
+name: echo
+repo: https://github.com/acme/echo
+tagline: "Echo does things"
