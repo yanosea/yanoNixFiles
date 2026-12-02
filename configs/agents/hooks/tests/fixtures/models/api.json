@@ -1,0 +1,117 @@
+{
+  "opencode-go": {
+    "id": "opencode-go",
+    "name": "OpenCode Go",
+    "models": {
+      "deepseek-v4.1-flash": {
+        "id": "deepseek-v4.1-flash",
+        "name": "DeepSeek V4.1 Flash",
+        "family": "deepseek",
+        "reasoning": true,
+        "tool_call": true,
+        "release_date": "2026-10-17",
+        "last_updated": "2026-10-17",
+        "limit": {
+          "context": 1048576,
+          "output": 131072
+        },
+        "cost": {
+          "input": 0.14,
+          "output": 0.28,
+          "cache_read": 0.014
+        }
+      },
+      "glm-5.3": {
+        "id": "glm-5.3",
+        "name": "GLM 5.3",
+        "family": "glm",
+        "reasoning": true,
+        "tool_call": true,
+        "release_date": "2026-10-20",
+        "last_updated": "2026-10-20",
+        "limit": {
+          "context": 200000,
+          "output": 131072
+        },
+        "cost": {
+          "input": 0.6,
+          "output": 2.2,
+          "cache_read": 0.11
+        }
+      },
+      "hy4-flash": {
+        "id": "hy4-flash",
+        "name": "HY4 Flash",
+        "family": "hy",
+        "status": "deprecated",
+        "reasoning": false,
+        "tool_call": true,
+        "release_date": "2026-06-01",
+        "last_updated": "2026-09-01",
+        "limit": {
+          "context": 262144,
+          "output": 65536
+        },
+        "cost": {
+          "input": 0.1,
+          "output": 0.4,
+          "cache_read": 0.02
+        }
+      },
+      "kimi-k3.1-pro": {
+        "id": "kimi-k3.1-pro",
+        "name": "Kimi K3.1 Pro",
+        "family": "kimi",
+        "reasoning": true,
+        "tool_call": true,
+        "release_date": "2026-10-23",
+        "last_updated": "2026-10-23",
+        "limit": {
+          "context": 262144,
+          "output": 65536
+        },
+        "cost": {
+          "input": 0.95,
+          "output": 4.0,
+          "cache_read": 0.16
+        }
+      },
+      "minimax-m3": {
+        "id": "minimax-m3",
+        "name": "MiniMax M3",
+        "family": "minimax",
+        "reasoning": true,
+        "tool_call": true,
+        "release_date": "2026-09-10",
+        "last_updated": "2026-09-10",
+        "limit": {
+          "context": 204800,
+          "output": 131072
+        },
+        "cost": {
+          "input": 0.3,
+          "output": 1.2,
+          "cache_read": 0.06
+        }
+      },
+      "qwen3.8-flash": {
+        "id": "qwen3.8-flash",
+        "name": "Qwen 3.8 Flash",
+        "family": "qwen",
+        "reasoning": true,
+        "tool_call": true,
+        "release_date": "2026-11-02",
+        "last_updated": "2026-11-02",
+        "limit": {
+          "context": 1000000,
+          "output": 65536
+        },
+        "cost": {
+          "input": 0.08,
+          "output": 0.3,
+          "cache_read": 0.008
+        }
+      }
+    }
+  }
+}

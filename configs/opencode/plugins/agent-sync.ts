@@ -11,6 +11,7 @@ export const SCRIPTS = [
   ".gemini/config/scripts/sync-mcp-servers.sh",
   ".gemini/config/scripts/sync-plugins.sh",
   ".gemini/config/scripts/save-settings.sh",
+  ".config/opencode/scripts/sync-models.sh",
   ".config/opencode/scripts/sync-plugins.sh",
 ]
 // the background service outlives sessions, so the first prompt of a session
@@ -22,6 +23,8 @@ export const LOCK = ".cache/agent-sync/run.lock"
 export const NOTICE = ".cache/antigravity-plugin-sync/notice.txt"
 // the opencode-side review, written by the opencode sync script
 export const OPENCODE_NOTICE = ".cache/opencode-plugin-sync/notice.txt"
+// the models.dev watch, written by sync-models.sh
+export const MODELS_NOTICE = ".cache/opencode-models-sync/notice.txt"
 
 // one shell runs the scripts in turn; a run already holding the lock (another
 // opencode process) wins, and a lock left by a killed run expires in an hour.
@@ -59,7 +62,7 @@ export function notices(home = homedir()) {
   const last = new Map<string, string>()
   return (): string | undefined => {
     const changed: string[] = []
-    for (const file of [NOTICE, OPENCODE_NOTICE]) {
+    for (const file of [NOTICE, OPENCODE_NOTICE, MODELS_NOTICE]) {
       let text = ""
       try {
         text = readFileSync(join(home, file), "utf8").trim()

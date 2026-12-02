@@ -1,7 +1,7 @@
 ---
 description: Deliberates the approach and the subagent-usage policy for non-trivial work; never edits
 mode: subagent
-model: opencode-go/kimi-k3.1-pro
+model: opencode-go/deepseek-v4.1-flash
 permissions:
   - { action: edit, resource: "*", effect: deny }
   - { action: subagent, resource: "*", effect: deny }
