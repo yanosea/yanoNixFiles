@@ -18,5 +18,11 @@ Name=skk
 # Layout
 Layout=
 
+[Groups/0/Items/2]
+# Name
+Name=meltype
+# Layout
+Layout=
+
 [GroupOrder]
 0=Default

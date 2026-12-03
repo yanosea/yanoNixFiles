@@ -68,10 +68,16 @@
       "visual-studio-code"
       "vivaldi"
       "wezterm"
+      "yksr-melt/Meltype/meltype"
     ];
     taps = [
       "mediosz/tap"
       "nikitabobko/tap"
+      {
+        name = "yksr-melt/Meltype";
+        clone_target = "https://github.com/yksr-melt/Meltype.git";
+        trusted = true;
+      }
       "yqrashawn/goku"
     ];
   };
