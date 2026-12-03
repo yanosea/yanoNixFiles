@@ -262,15 +262,6 @@ let
       ${lib.getExe config.programs.openclaw.package} system event --session-key "$1" --mode now --text "$2" </dev/null
     '';
   };
-  wakeSessionArgv =
-    sessionKey: text:
-    lib.escapeShellArg (
-      builtins.toJSON [
-        (lib.getExe wakeSession)
-        sessionKey
-        text
-      ]
-    );
   # wakes an agent's main session for its check-in unless the workspace pauses
   # it. the agents' `checkin` skill writes `state/checkin-pause` (an epoch
   # second, or `off`) when asked to stay quiet, so a paused hour starts no
@@ -587,17 +578,21 @@ in
               --message "Use the dev-trends skill."; then
               echo "failed to declare the dev-trends automation" >&2
             fi
-            # like main's daily-thread, dev's 0:00 turn runs in the session its
-            # conversation lives in, woken directly
+            # dev's 0:00 turn is an ordinary isolated agent turn, not a wake:
+            # a command wake reaches the gateway as a turn with an internal
+            # identity, and that turn's Discord admin calls (thread-create) are
+            # refused with "Gateway requester authority changed". `--to` gives
+            # the run its channel; the skill takes the thread id from memory
             if ! $DRY_RUN_CMD declareAutomation \
               --name dev-daily-thread-wake \
               --display-name "Dev daily thread" \
               --declaration-key workspace-dev:daily-thread-wake \
               --agent dev \
               --cron "0 0 * * *" --tz Asia/Tokyo --exact \
-              --no-deliver \
-              --timeout-seconds 60 \
-              --command-argv ${wakeSessionArgv "agent:dev:main" "Use the daily-thread skill."}; then
+              --session isolated \
+              --no-deliver --channel discord \
+              --to "channel:$(${pkgs.coreutils}/bin/cat "$devChannel")" \
+              --message "Use the daily-thread skill."; then
               echo "failed to declare the dev-daily-thread-wake automation" >&2
             fi
             # dev's hourly check-in, woken in dev's own session by the gate.
@@ -615,13 +610,15 @@ in
               echo "failed to declare the dev-checkin-gate automation" >&2
             fi
             # the updater opens the flake.lock pr around 5:00 and darwin takes
-            # up to two hours, so by 7:00 the run has settled either way
+            # up to two hours, so by 7:00 the run has settled either way.
+            # 07:10, not 07:00: dev-trends opens the day thread at 07:00, and
+            # two turns racing to create it is what produced the duplicate
             if ! $DRY_RUN_CMD declareAutomation \
               --name dev-triage-update-pr \
               --display-name "Dev triage update PR" \
               --declaration-key workspace-dev:triage-update-pr \
               --agent dev \
-              --cron "0 7 * * *" --tz Asia/Tokyo --exact \
+              --cron "10 7 * * *" --tz Asia/Tokyo --exact \
               --session isolated \
               --no-deliver --channel discord \
               --to "channel:$(${pkgs.coreutils}/bin/cat "$devChannel")" \
