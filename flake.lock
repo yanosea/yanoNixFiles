@@ -501,6 +501,23 @@
         "type": "github"
       }
     },
+    "meltype-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794128124,
+        "narHash": "sha256-S4QXU03TCggUO9pmkWQkm3bW8oyRTorXmgmmKZLfX6c=",
+        "owner": "yksr-melt",
+        "repo": "Meltype",
+        "rev": "36a7c0d9900dff1f41099be027af98bd072ea68a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "yksr-melt",
+        "ref": "v1.5.0",
+        "repo": "Meltype",
+        "type": "github"
+      }
+    },
     "nix": {
       "inputs": {
         "bdwgc": "bdwgc",
@@ -521,6 +538,27 @@
       "original": {
         "type": "tarball",
         "url": "https://flakehub.com/f/DeterminateSystems/nix-src/%2A"
+      }
+    },
+    "nix-meltype": {
+      "inputs": {
+        "meltype-src": "meltype-src",
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1794207147,
+        "narHash": "sha256-wAMIScjwyNLvfenDoUEjqOuVTLwG6rj8S7YkuC4kSzU=",
+        "owner": "aster-void",
+        "repo": "nix-meltype",
+        "rev": "8066327526ec15fa9ac8c9ea265de9a044fcbe4e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "aster-void",
+        "repo": "nix-meltype",
+        "type": "github"
       }
     },
     "nix-openclaw-tools": {
@@ -803,6 +841,7 @@
         "imozuru": "imozuru",
         "lanzaboote": "lanzaboote",
         "llm-agents": "llm-agents",
+        "nix-meltype": "nix-meltype",
         "nixos-hardware": "nixos-hardware",
         "nixos-wsl": "nixos-wsl",
         "nixpkgs": "nixpkgs_4",
