@@ -64,4 +64,6 @@ Past examples: #1640, #1643, #1646, #1717.
 
 ## 5. Report
 
+Never create a thread for this report. Send it into the daily thread whose id the caller gives you, and when you have no thread id, report under the channel.
+
 Reply in Japanese with the cause, the upstream links, and the closed PR. If you reran a job, include its conclusion.
