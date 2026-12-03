@@ -1,4 +1,7 @@
-# home opencode module (the background service the cli talks to)
+# opencode's background service and config reload for the mac hosts
+# linux reloads its service from X-Reload-Triggers; launchd has no such trigger.
+# openclaw is the only agent stack that differs between the hosts, so the
+# service and its reload live here instead of one host
 { lib, pkgs, ... }:
 let
   # the cli starts its own `serve --service` when it finds none, and launchd
@@ -15,12 +18,11 @@ in
   home = {
     activation = {
       opencodeReload = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-        # linux reloads the unit from X-Reload-Triggers; launchd has no such trigger,
-        # and restarting the agent would cut sessions, so reload the config trees the
-        # switch just relinked. with no service up, reload would start one without the
-        # keys the agent exports, so require the running service itself. the wrapper
-        # execs the versioned binary, so match its os process name, not the store path
-        if /usr/bin/pgrep -f "opencode[0-9]* serve --service" >/dev/null 2>&1; then
+        # a switch relinks the config trees, and only a running service needs
+        # the reload; with none, reload would start a service without the env
+        # the agent exports. `serve --service` survives a binary rename, and the
+        # bracket keeps the pattern from matching an inlined copy of this script
+        if /usr/bin/pgrep -f '[s]erve --service' >/dev/null 2>&1; then
           # activation has no terminal, and the cli reaches for one without the redirect
           $DRY_RUN_CMD ${pkgs.opencode}/bin/opencode reload </dev/null \
             || echo "opencode reload failed; run it by hand" >&2

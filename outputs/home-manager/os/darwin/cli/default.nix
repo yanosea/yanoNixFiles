@@ -3,6 +3,7 @@
   imports = [
     ./karabiner.nix
     ./keybindings.nix
+    ./opencode.nix
     ./statusbar.nix
     ./symlinks.nix
   ];
