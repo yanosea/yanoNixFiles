@@ -14,7 +14,7 @@
         models:
           - id: deepseek-v4.1-flash
           - id: deepseek-v4-pro
-          - id: glm-5.3
+          - id: glm-5.3-flash
           - id: kimi-k3.1-pro
 # new sessions start on go instead of the official deepseek api, which has no key here
 - id: agent-default-model
