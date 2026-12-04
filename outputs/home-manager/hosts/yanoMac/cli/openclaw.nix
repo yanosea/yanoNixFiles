@@ -114,7 +114,7 @@ let
     # another family than the manager, so it does not favour its own output
     reviewer = {
       name = "independent read-only review";
-      model = "opencode-go/glm-5.3";
+      model = "opencode-go/glm-5.3-flash";
       deny = readOnly;
     };
     # pay-as-you-go on the service account, behind a fresh discord approval
