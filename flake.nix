@@ -2,13 +2,14 @@
   description = "nix configuration of yanosea";
   # flake inputs must be a literal attrset: nix rejects an imported thunk
   inputs = {
-    # linked for the clis that cannot install them as plugins, at the release tags the pinned plugins ship
+    # skills the clis without plugins link: an input with no ref follows its
+    # upstream default branch, and the pinned ones say so at their line
     agent-skills = {
-      url = "github:addyosmani/agent-skills/0.6.13";
+      url = "github:addyosmani/agent-skills";
       flake = false;
     };
     caveman = {
-      url = "github:JuliusBrussee/caveman/v4.0.1";
+      url = "github:JuliusBrussee/caveman";
       flake = false;
     };
     # prebuilt: its semantic search bundles onnxruntime, which cargo fetches at build time
@@ -25,9 +26,9 @@
       url = "github:raine/claude-history/v0.1.76";
       flake = false;
     };
-    # pstack (cursor/plugins has no release tags)
+    # pstack (cursor/plugins has no release tags, so it follows the default branch)
     cursor-plugins = {
-      url = "github:cursor/plugins/4d5593ed7f5d978ab643800443aad3d8c131d289";
+      url = "github:cursor/plugins";
       flake = false;
     };
     darwin = {
@@ -49,7 +50,7 @@
       url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
     };
     ecc = {
-      url = "github:affaan-m/ECC/v2.2.3";
+      url = "github:affaan-m/ECC";
       flake = false;
     };
     # rust toolchain
@@ -134,12 +135,12 @@
       };
     };
     ponytail = {
-      url = "github:DietrichGebert/ponytail/v5.3.2";
+      url = "github:DietrichGebert/ponytail";
       flake = false;
     };
-    # the reverse-engineering skill, at the tag of the pinned mcp server
+    # the reverse-engineering skill; it follows the rea default branch, like the mcp server
     rea = {
-      url = "github:morluto/rea/rea-agents-6.7.0";
+      url = "github:morluto/rea";
       flake = false;
     };
     sops-nix = {
@@ -151,11 +152,11 @@
       };
     };
     superpowers = {
-      url = "github:obra/superpowers/v7.0.0";
+      url = "github:obra/superpowers";
       flake = false;
     };
     taste-skill = {
-      url = "github:Leonxlnx/taste-skill/v2.1.2";
+      url = "github:Leonxlnx/taste-skill";
       flake = false;
     };
     treefmt-nix = {
@@ -167,7 +168,7 @@
       };
     };
     ui-ux-pro-max = {
-      url = "github:nextlevelbuilder/ui-ux-pro-max-skill/v2.15.0";
+      url = "github:nextlevelbuilder/ui-ux-pro-max-skill";
       flake = false;
     };
     # the skill every agent cli reads; claude installs it as a plugin

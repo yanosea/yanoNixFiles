@@ -49,21 +49,21 @@
     // shared with openclaw's main and dev, which read it through the bridge
     "~/.agents/planning-and-delegation.md"
   ],
-  // opencode's own vendor plugins; opencode fetches them from npm,
-  // so versions are pinned here. the ones shared with the other clis come
-  // from configs/agents/plugins.conf into opencode.json beside this file,
-  // and opencode joins the plugins of both
+  // opencode's own vendor plugins; opencode fetches them from npm, and
+  // @latest re-resolves at startup and every 24 hours. the ones shared with
+  // the other clis come from configs/agents/plugins.conf into opencode.json
+  // beside this file, and opencode joins the plugins of both
   "plugins": [
-    "@firecrawl/opencode@1.3.0",
+    "@firecrawl/opencode@latest",
     // plan review in the browser; the default plan-agent workflow targets the
     // disabled plan agent, and manager is the only primary agent
     {
-      "package": "@plannotator/opencode@0.29.12",
+      "package": "@plannotator/opencode@latest",
       "options": { "workflow": "all-agents" }
     },
     // subscription quota, with its tui line; settings in opencode-quota/
-    "@slkiser/opencode-quota@6.3.0",
-    "opencode-tavily@1.0.0"
+    "@slkiser/opencode-quota@latest",
+    "opencode-tavily@latest"
   ]
   // the mcp servers come from configs/agents/mcp-servers.conf, into opencode.json
 }

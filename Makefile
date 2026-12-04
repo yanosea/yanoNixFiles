@@ -245,6 +245,7 @@ ifeq ($(IS_NIXOS),1)
 	rm -fr $$HOME/.config/claude/CLAUDE.md
 	rm -fr $$HOME/.config/fcitx5/config
 	rm -fr $$HOME/.config/fcitx5/profile
+	rm -f $$HOME/.config/opencode/opencode.json
 	nix run .#homeConfigurations."yanosea@yanoNixOs".activationPackage
 	@echo ""
 	@echo "$(COLOR_DONE)apply home configuration done!$(COLOR_RESET)"
@@ -256,6 +257,7 @@ else ifeq ($(IS_NIXOS_WSL),1)
 	@echo "$(COLOR_TITLE)apply home configuration...$(COLOR_RESET)"
 	@echo ""
 	rm -fr $$HOME/.config/claude/CLAUDE.md
+	rm -f $$HOME/.config/opencode/opencode.json
 	nix run .#homeConfigurations."yanosea@yanoNixOsWsl".activationPackage
 	@echo ""
 	@echo "$(COLOR_DONE)apply home configuration done!$(COLOR_RESET)"
@@ -267,6 +269,7 @@ else ifeq ($(IS_MAC),1)
 	@echo "$(COLOR_TITLE)apply home configuration...$(COLOR_RESET)"
 	@echo ""
 	rm -fr $$HOME/.config/claude/CLAUDE.md
+	rm -f $$HOME/.config/opencode/opencode.json
 	nix run .#homeConfigurations."yanosea@yanoMac".activationPackage
 	@echo ""
 	@echo "$(COLOR_DONE)apply home configuration done!$(COLOR_RESET)"
@@ -278,6 +281,7 @@ else ifeq ($(IS_MACBOOK),1)
 	@echo "$(COLOR_TITLE)apply home configuration...$(COLOR_RESET)"
 	@echo ""
 	rm -fr $$HOME/.config/claude/CLAUDE.md
+	rm -f $$HOME/.config/opencode/opencode.json
 	nix run .#homeConfigurations."yanosea@yanoMacBook".activationPackage
 	@echo ""
 	@echo "$(COLOR_DONE)apply home configuration done!$(COLOR_RESET)"
