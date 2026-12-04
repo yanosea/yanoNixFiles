@@ -7,10 +7,6 @@ check-filename = false
 extend-exclude = [
   # sops-encrypted blobs look like typos
   "ops/sops/*",
-  # skk romaji tables and dictionaries are not prose
-  "configs/CorvusSKK/config.xml",
-  "configs/AquaSKK/*",
-  "configs/jisyo/*",
   # non-english translation files must not be spell checked against english
   "configs/quickshell/Assets/Translations/*",
   # icon glyph map, names and unicode escapes must stay verbatim

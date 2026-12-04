@@ -46,7 +46,6 @@ in
           syncGoPackages =
             let
               goPackages = [
-                "github.com/arrow2nd/jisyo@latest"
                 "github.com/giannimassi/trello-tui@latest"
                 "github.com/koki-develop/clive@latest"
                 "github.com/nao1215/gup@latest"

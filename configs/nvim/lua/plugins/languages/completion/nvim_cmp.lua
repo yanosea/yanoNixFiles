@@ -50,6 +50,9 @@ return {
 			-- nvim-cmp config
 			cmp.setup({
 				enabled = function()
+					if vim.b.meltype and vim.b.meltype.enabled == 1 then
+						return false
+					end
 					local buftype = vim.api.nvim_get_option_value("buftype", { buf = 0 })
 					if buftype == "prompt" then
 						return false

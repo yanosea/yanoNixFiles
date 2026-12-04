@@ -118,15 +118,15 @@ call plug#begin()
   Plug 'sainnhe/everforest'
   " copilot
   Plug 'github/copilot.vim'
-  " denops (fuzzy-motion, denops-translate, skkeleton dependency)
+  " denops (fuzzy-motion, denops-translate dependency)
   Plug 'vim-denops/denops.vim'
   " fuzzy-motion
   Plug 'yuki-yano/fuzzy-motion.vim'
   Plug 'lambdalisue/kensaku.vim'
-  " skkeleton
-  Plug 'vim-skk/skkeleton'
   " translate
   Plug 'skanehira/denops-translate.vim'
+  " meltype (private repository; build the helper on install/update)
+  Plug 'yanosea/meltype.vim', { 'do': 'make' }
 call plug#end()
 " colorscheme settings
 let g:everforest_background = 'medium'
@@ -142,24 +142,4 @@ inoremap <silent><expr> <C-a><C-a> copilot#Accept("\<CR>")
 " fuzzy-motion
 nnoremap <silent> <LEADER><SPACE> :FuzzyMotion<CR>
 let g:fuzzy_motion_matchers = ['fzf', 'kensaku']
-" skkeleton
-inoremap <C-j> <Plug>(skkeleton-toggle)
-cnoremap <C-j> <Plug>(skkeleton-toggle)
-let g:skkeleton_dictionaries = []
-for file in split(glob('$XDG_DATA_HOME/skk/*'), '\n')
-  call add(g:skkeleton_dictionaries, file)
-endfor
-function! SkkeletonConfig()
-  call skkeleton#config({
-  \ 'eggLikeNewline': v:true,
-  \ 'globalDictionaries': g:skkeleton_dictionaries,
-  \ 'immediatelyCancel': v:false,
-  \ 'registerConvertResult': v:true,
-  \ 'showCandidatesCount': 1,
-  \ 'sources': ['skk_dictionary', 'google_japanese_input'],
-  \ 'userDictionary': $XDG_STATE_HOME.'/skk/.skkeleton',
-  \ })
-  call skkeleton#register_keymap('henkan', '<Esc>', 'cancel')
-endfunction
-autocmd User skkeleton-initialize-pre call SkkeletonConfig()
 " }}}

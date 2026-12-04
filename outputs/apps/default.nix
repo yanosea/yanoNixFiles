@@ -22,10 +22,6 @@ let
   rmClaudeMd = ''
     rm -fr "$HOME/.config/claude/CLAUDE.md"
   '';
-  rmAquaSkk = ''
-    rm -f "$HOME/.config/AquaSKK/DictionarySet.plist"
-    rm -f "$HOME/.config/AquaSKK/BlacklistApps.plist"
-  '';
   # the browse installer turns the generated file into a real one
   rmOpencodeJson = ''
     rm -f "$HOME/.config/opencode/opencode.json"
@@ -40,7 +36,7 @@ let
   macHost = {
     system = "aarch64-darwin";
     osType = "darwin";
-    preHomeCommands = rmAquaSkk + rmClaudeMd + rmOpencodeJson;
+    preHomeCommands = rmClaudeMd + rmOpencodeJson;
   };
   # host configurations; the attribute name is the hostname
   hosts =

@@ -21,6 +21,7 @@ let
     && name != "kiro"
     && name != "codex"
     && name != "dsh"
+    && name != "fcitx5-themes"
     && name != "grok"
     && name != "zsh"
   ) contents;
@@ -872,6 +873,11 @@ in
   };
   # xdg
   xdg = {
+    # fcitx5 reads classicui themes from XDG_DATA_HOME, not ~/.config
+    dataFile."fcitx5/themes/Everforest-Dark-Medium" = {
+      source = ./fcitx5-themes/Everforest-Dark-Medium;
+      recursive = true;
+    };
     configFile =
       configFiles
       // quickshellOverride
