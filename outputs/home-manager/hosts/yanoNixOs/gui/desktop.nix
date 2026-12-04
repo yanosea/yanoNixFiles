@@ -1,9 +1,15 @@
 # home desktop module
-{ config, pkgs, ... }:
+{
+  config,
+  inputs,
+  pkgs,
+  ...
+}:
 let
   hyprlandWallpaperRev = "778bdf730ff957521cc114d170bc82fc44b8be22";
 in
 {
+  imports = [ inputs.hex.homeManagerModules.hex ];
   # dconf
   dconf = {
     settings = {
@@ -98,6 +104,20 @@ in
       package = pkgs.bibata-cursors;
       name = "Bibata-Original-Classic";
       size = 12;
+    };
+  };
+  # hex (voice dictation); the unit joins the session target hyprland.lua starts
+  programs = {
+    hex = {
+      enable = true;
+      autostart = true;
+      installModel = true;
+      language = "ja";
+      model = "whisper_large_v3_turbo";
+      settings = {
+        "labs.keep_on_clipboard" = true;
+      };
+      systemdTarget = "hyprland-session.target";
     };
   };
   # wayland

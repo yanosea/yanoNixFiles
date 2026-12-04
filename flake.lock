@@ -415,6 +415,30 @@
         "url": "https://flakehub.com/f/cachix/git-hooks.nix/0.1.941"
       }
     },
+    "hex": {
+      "inputs": {
+        "home-manager": [
+          "home-manager"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795753633,
+        "narHash": "sha256-mh9XttVKshYskQnxn928tqqFxGoVnZgiu4YKmPUvw24=",
+        "owner": "anomalyco",
+        "repo": "hex",
+        "rev": "7ae9c033e251cd197f07d8503b7cc647912ef13a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "anomalyco",
+        "ref": "v3.5.2",
+        "repo": "hex",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -831,6 +855,7 @@
         "determinate": "determinate",
         "ecc": "ecc",
         "fenix": "fenix",
+        "hex": "hex",
         "home-manager": "home-manager",
         "imozuru": "imozuru",
         "lanzaboote": "lanzaboote",

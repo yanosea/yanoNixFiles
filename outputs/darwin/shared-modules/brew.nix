@@ -20,6 +20,7 @@
     ];
     casks = [
       "ableton-live-suite"
+      "anomalyco/tap/hex"
       "antigravity"
       "appcleaner"
       "arc"
@@ -70,6 +71,7 @@
       "yksr-melt/Meltype/meltype"
     ];
     taps = [
+      "anomalyco/tap"
       "mediosz/tap"
       "nikitabobko/tap"
       {

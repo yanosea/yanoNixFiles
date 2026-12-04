@@ -62,6 +62,19 @@
         };
       };
     };
+    # local voice dictation; nixpkgs must be followed or its glibc is too old
+    # for the system's Vulkan driver
+    hex = {
+      url = "github:anomalyco/hex/v3.5.2";
+      inputs = {
+        home-manager = {
+          follows = "home-manager";
+        };
+        nixpkgs = {
+          follows = "nixpkgs";
+        };
+      };
+    };
     home-manager = {
       url = "github:nix-community/home-manager/master";
       inputs = {
