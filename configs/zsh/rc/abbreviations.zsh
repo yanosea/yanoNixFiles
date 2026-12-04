@@ -70,7 +70,7 @@ abbrev-alias trello="trello-tui -board yanoBoard"
 
 # shell
 ## reload zsh
-abbrev-alias reload="unset __HM_SESS_VARS_SOURCED LD_LIBRARY_PATH && exec zsh"
+abbrev-alias reload="unset __HM_SESS_VARS_SOURCED __NIXOS_SET_ENVIRONMENT_DONE LD_LIBRARY_PATH && exec zsh"
 
 # utilities
 ## nix-latest

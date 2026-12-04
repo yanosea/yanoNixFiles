@@ -37,7 +37,7 @@ local function visible(windows)
 end
 
 -- toggle fullscreen: a tab with the terminal on top and a thin prompt below
--- the prompt stays a normal buffer, so skkeleton input still works in it
+-- the prompt stays a normal buffer, so meltype input still works in it
 -- @param owner: table - agent wrapper with _windows, _close_windows and _recreate_split_layout
 -- @param show: function - the owner's toggle, which starts a closed layout (with the
 -- CLI's own fullscreen renderer where it has one) and shows a hidden one

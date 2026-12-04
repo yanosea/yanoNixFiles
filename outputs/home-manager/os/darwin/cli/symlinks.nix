@@ -10,9 +10,6 @@
         if [ -d "$HOME/GoogleDrive/${username}" ]; then
           $DRY_RUN_CMD ln -sfn $HOME/GoogleDrive/${username} $HOME/google_drive
         fi
-        # AquaSKK expects its config under ~/Library/Application Support, but
-        # it's managed under ~/.config/AquaSKK for cross-platform consistency
-        $DRY_RUN_CMD ln -sfn "$HOME/.config/AquaSKK" "$HOME/Library/Application Support/AquaSKK"
       '';
       # vesktop ignores XDG_CONFIG_HOME, so point the themes directory it does
       # read at the home-manager managed one. Linking the directory itself (not

@@ -245,6 +245,7 @@ ifeq ($(IS_NIXOS),1)
 	rm -fr $$HOME/.config/claude/CLAUDE.md
 	rm -fr $$HOME/.config/fcitx5/config
 	rm -fr $$HOME/.config/fcitx5/profile
+	rm -f $$HOME/.config/opencode/opencode.json
 	nix run .#homeConfigurations."yanosea@yanoNixOs".activationPackage
 	@echo ""
 	@echo "$(COLOR_DONE)apply home configuration done!$(COLOR_RESET)"
@@ -256,6 +257,7 @@ else ifeq ($(IS_NIXOS_WSL),1)
 	@echo "$(COLOR_TITLE)apply home configuration...$(COLOR_RESET)"
 	@echo ""
 	rm -fr $$HOME/.config/claude/CLAUDE.md
+	rm -f $$HOME/.config/opencode/opencode.json
 	nix run .#homeConfigurations."yanosea@yanoNixOsWsl".activationPackage
 	@echo ""
 	@echo "$(COLOR_DONE)apply home configuration done!$(COLOR_RESET)"
@@ -266,9 +268,8 @@ else ifeq ($(IS_MAC),1)
 	@[ $(MAKELEVEL) -ne 0 ] || echo ""
 	@echo "$(COLOR_TITLE)apply home configuration...$(COLOR_RESET)"
 	@echo ""
-	rm $$HOME/.config/AquaSKK/DictionarySet.plist
-	rm $$HOME/.config/AquaSKK/BlacklistApps.plist
 	rm -fr $$HOME/.config/claude/CLAUDE.md
+	rm -f $$HOME/.config/opencode/opencode.json
 	nix run .#homeConfigurations."yanosea@yanoMac".activationPackage
 	@echo ""
 	@echo "$(COLOR_DONE)apply home configuration done!$(COLOR_RESET)"
@@ -279,9 +280,8 @@ else ifeq ($(IS_MACBOOK),1)
 	@[ $(MAKELEVEL) -ne 0 ] || echo ""
 	@echo "$(COLOR_TITLE)apply home configuration...$(COLOR_RESET)"
 	@echo ""
-	rm $$HOME/.config/AquaSKK/DictionarySet.plist
-	rm $$HOME/.config/AquaSKK/BlacklistApps.plist
 	rm -fr $$HOME/.config/claude/CLAUDE.md
+	rm -f $$HOME/.config/opencode/opencode.json
 	nix run .#homeConfigurations."yanosea@yanoMacBook".activationPackage
 	@echo ""
 	@echo "$(COLOR_DONE)apply home configuration done!$(COLOR_RESET)"
@@ -344,8 +344,6 @@ else ifeq ($(IS_MAC),1)
 	make brew
 	@echo "$(COLOR_TITLE)apply home configuration experimentally...$(COLOR_RESET)"
 	@echo ""
-	rm $$HOME/.config/AquaSKK/DictionarySet.plist
-	rm $$HOME/.config/AquaSKK/BlacklistApps.plist
 	rm -fr $$HOME/.config/claude/CLAUDE.md
 	EXPERIMENTAL_MODE=1 nix run --impure .#homeConfigurations."yanosea@yanoMac".activationPackage
 	@echo ""
@@ -369,8 +367,6 @@ else ifeq ($(IS_MACBOOK),1)
 	make brew
 	@echo "$(COLOR_TITLE)apply home configuration experimentally...$(COLOR_RESET)"
 	@echo ""
-	rm $$HOME/.config/AquaSKK/DictionarySet.plist
-	rm $$HOME/.config/AquaSKK/BlacklistApps.plist
 	rm -fr $$HOME/.config/claude/CLAUDE.md
 	EXPERIMENTAL_MODE=1 nix run --impure .#homeConfigurations."yanosea@yanoMacBook".activationPackage
 	@echo ""
@@ -652,8 +648,6 @@ endif
 # 	@echo "$(COLOR_STEP)make necessary directories...$(COLOR_RESET)"
 # 	@echo ""
 # 	mkdir -p $$HOME/.local/bin
-# 	mkdir -p $$XDG_DATA_HOME/skk
-# 	mkdir -p $$XDG_STATE_HOME/skk
 # 	mkdir -p $$XDG_STATE_HOME/zsh
 # 	mkdir -p $$XDG_CONFIG_HOME/github-copilot
 # 	mkdir -p $$XDG_CONFIG_HOME/wakatime
@@ -662,10 +656,6 @@ endif
 # 	@echo ""
 # 	@echo "launch insync, log in with google account, set base folder to \$$HOME/google_drive"
 # 	insync
-# 	@echo ""
-# 	@echo "$(COLOR_STEP)install skk dictionaries...$(COLOR_RESET)"
-# 	@echo ""
-# 	jisyo d
 # 	@echo ""
 # 	@echo "$(COLOR_STEP)install vimplug...$(COLOR_RESET)"
 # 	@echo ""
@@ -696,8 +686,6 @@ endif
 # 	@echo "$(COLOR_STEP)make necessary directories...$(COLOR_RESET)"
 # 	@echo ""
 # 	mkdir -p $$HOME/.local/bin
-# 	mkdir -p $$XDG_DATA_HOME/skk
-# 	mkdir -p $$XDG_STATE_HOME/skk
 # 	mkdir -p $$XDG_STATE_HOME/zsh
 # 	mkdir -p $$XDG_CONFIG_HOME/github-copilot
 # 	mkdir -p $$XDG_CONFIG_HOME/wakatime
@@ -707,10 +695,6 @@ endif
 # 	ln -s <WINDOWS_WIN32YANK_PATH> $$HOME/.local/bin/win32yank.exe
 # 	ln -s <WINDOWS_GOOGLE_DRIVE_PATH> $$HOME/google_drive
 # 	ln -s <WINDOWS_HOME_PATH> $$HOME/windows_home
-# 	@echo ""
-# 	@echo "$(COLOR_STEP)install skk dictionaries...$(COLOR_RESET)"
-# 	@echo ""
-# 	jisyo d
 # 	@echo ""
 # 	@echo "$(COLOR_STEP)install vimplug...$(COLOR_RESET)"
 # 	@echo ""
@@ -745,15 +729,9 @@ endif
 # 	@echo "$(COLOR_STEP)make necessary directories...$(COLOR_RESET)"
 # 	@echo ""
 # 	mkdir -p $$HOME/.local/bin
-# 	mkdir -p $$XDG_DATA_HOME/skk
-# 	mkdir -p $$XDG_STATE_HOME/skk
 # 	mkdir -p $$XDG_STATE_HOME/zsh
 # 	mkdir -p $$XDG_CONFIG_HOME/github-copilot
 # 	mkdir -p $$XDG_CONFIG_HOME/wakatime
-# 	@echo ""
-# 	@echo "$(COLOR_STEP)install skk dictionaries...$(COLOR_RESET)"
-# 	@echo ""
-# 	jisyo d
 # 	@echo ""
 # 	@echo "$(COLOR_STEP)install vimplug...$(COLOR_RESET)"
 # 	@echo ""
@@ -788,15 +766,9 @@ endif
 # 	@echo "$(COLOR_STEP)make necessary directories...$(COLOR_RESET)"
 # 	@echo ""
 # 	mkdir -p $$HOME/.local/bin
-# 	mkdir -p $$XDG_DATA_HOME/skk
-# 	mkdir -p $$XDG_STATE_HOME/skk
 # 	mkdir -p $$XDG_STATE_HOME/zsh
 # 	mkdir -p $$XDG_CONFIG_HOME/github-copilot
 # 	mkdir -p $$XDG_CONFIG_HOME/wakatime
-# 	@echo ""
-# 	@echo "$(COLOR_STEP)install skk dictionaries...$(COLOR_RESET)"
-# 	@echo ""
-# 	jisyo d
 # 	@echo ""
 # 	@echo "$(COLOR_STEP)install vimplug...$(COLOR_RESET)"
 # 	@echo ""
@@ -836,6 +808,13 @@ endif
 # 	@Write-Host "install winget packages..." $(COLOR_HEADER)
 # 	@Write-Host ""
 # 	winget import "$$HOME\ghq\github.com\yanosea\yanoNixFiles\ops\package-managers\winget\packages.json"
+# 	@Write-Host ""
+# 	@Write-Host "install meltype..." $(COLOR_HEADER)
+# 	@Write-Host ""
+# 	@Write-Host "download Meltype-<version>-setup.exe from https://github.com/yksr-melt/Meltype/releases/latest and run it"
+# 	@Write-Host "choose Meltype IME when the installer asks to register it, then set it as the default input method"
+# 	@Write-Host "uninstall the old CorvusSKK (winget uninstall nathancorvussolis.corvusskk) and remove %APPDATA%\CorvusSKK before the next make update"
+# 	@Write-Host "otherwise winget export puts CorvusSKK back into packages.json"
 # 	@Write-Host ""
 # 	@Write-Host "initialize windows done!" $(COLOR_DONE)
 # 	@Write-Host ""

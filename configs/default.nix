@@ -21,6 +21,7 @@ let
     && name != "kiro"
     && name != "codex"
     && name != "dsh"
+    && name != "fcitx5-themes"
     && name != "grok"
     && name != "zsh"
   ) contents;
@@ -237,8 +238,19 @@ let
     pkgs.runCommand "${name}-plugin-root" { } ''
       cp -r ${inputs.${name}} $out
       chmod -R u+w $out
-      grep -rlF '${"$"}{CLAUDE_PLUGIN_ROOT}' $out --include=SKILL.md \
-        | xargs -r sed -i "s|\''${CLAUDE_PLUGIN_ROOT}|$out|g"
+      # upstream may drop the variable (ui-ux-pro-max did): grep then exits 1,
+      # which means nothing to replace; any other failure still aborts
+      set +e
+      files=$(grep -rlF '${"$"}{CLAUDE_PLUGIN_ROOT}' $out --include=SKILL.md)
+      status=$?
+      set -e
+      if [ "$status" -eq 1 ]; then
+        :
+      elif [ "$status" -eq 0 ]; then
+        printf '%s\n' "$files" | xargs -r sed -i "s|\''${CLAUDE_PLUGIN_ROOT}|$out|g"
+      else
+        exit "$status"
+      fi
     ''
   );
   # the bare skills of configs/agents/plugins.conf (skill=) a cli gets, linked
@@ -872,6 +884,11 @@ in
   };
   # xdg
   xdg = {
+    # fcitx5 reads classicui themes from XDG_DATA_HOME, not ~/.config
+    dataFile."fcitx5/themes/Everforest-Dark-Medium" = {
+      source = ./fcitx5-themes/Everforest-Dark-Medium;
+      recursive = true;
+    };
     configFile =
       configFiles
       // quickshellOverride

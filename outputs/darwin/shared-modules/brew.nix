@@ -22,7 +22,6 @@
       "ableton-live-suite"
       "antigravity"
       "appcleaner"
-      "aquaskk"
       "arc"
       "bitwarden"
       "bitwig-studio"
