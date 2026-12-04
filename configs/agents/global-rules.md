@@ -31,10 +31,18 @@ These rules apply to tools that can launch subagents. The main agent delegates w
 - Delegate investigation that would flood the main context (searches, logs, reading many files), independent work that can run in parallel, and adversarial review of a finished change.
 - Keep small targeted changes, work with frequent back-and-forth, and phases that share context (plan, implementation, tests) in the main context.
 - Give each delegate the question or task, scope, sources, owned files, and the evidence its result must contain. Read the returned evidence or diff, request fixes as needed, and report unresolved issues before declaring completion.
+- Report a subagent as launched only after the launch tool returns a session ID. A turn that only writes the contract must say the subagent is not launched yet.
 - Parallelize independent work only; never let two agents edit the same file.
 - Use each tool's configured subagent model and reasoning effort. Do not force another tool's model ID.
 - A subagent does its assigned work itself and does not delegate further.
 - Respect plan mode in both parent and child agents: delegate investigation only, and do not delegate implementation to bypass it. If the client cannot launch the required subagent, report the limitation instead of silently doing that work in the main agent.
+
+## Autonomy
+
+- Once the user approves a plan, carry it through its milestones without asking for permission at each step. Stop only for a decision that changes scope or shape, a blocker, an irreversible or outward-facing action (commit, push, delete outside the change's own files, deploy, send, spend), or anything needing a secret.
+- After each milestone, run the verification the plan names, send the change to the harness's review agent when it has one, fix what it finds, and start the next milestone. Report at milestone boundaries, not after every command.
+- Do not ask "should I proceed?" when the approved plan already covers the step. If a step is uncovered, decide from the repository's rules and the plan's defaults, and mark the decision "(to confirm)" in the report.
+- Keep the user informed: a short progress line when a milestone starts, and when it finishes, with the evidence.
 
 ## Japanese writing (yomiyasu)
 
