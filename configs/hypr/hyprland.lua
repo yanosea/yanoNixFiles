@@ -188,6 +188,8 @@ hl.bind("SUPER + G", hl.dsp.workspace.toggle_special("game"))
 hl.bind("SUPER + Q", hl.dsp.window.close())
 -- terminal
 hl.bind("SUPER + T", hl.dsp.exec_cmd("wezterm"))
+-- voice dictation (hex)
+hl.bind("SHIFT + F8", hl.dsp.global("anomaly.hex:dictation"))
 -- lock screen
 hl.bind("SUPER + L", hl.dsp.exec_cmd("qs ipc call lockScreen lock"))
 -- screenshot

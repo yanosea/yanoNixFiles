@@ -391,6 +391,10 @@ binds {
     Super+G {
         spawn-sh "$HOME/.local/bin/niri-app-toggle steam steam"
     }
+    //// voice dictation (hex)
+    Shift+F8 {
+        spawn "hex" "dictation" "toggle"
+    }
     Super+L {
         spawn "qs" "ipc" "call" "lockScreen" "lock"
     }
