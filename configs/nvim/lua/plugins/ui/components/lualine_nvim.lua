@@ -173,6 +173,10 @@ return {
 				end
 				return ""
 			end
+			-- whether meltype is on in the current buffer
+			local function meltype_on()
+				return vim.b.meltype ~= nil and vim.b.meltype.enabled == 1
+			end
 			-- define components
 			local components = {
 				mode = {
@@ -262,6 +266,17 @@ return {
 						return "%P/%L"
 					end,
 					color = {},
+				},
+				meltype = {
+					function()
+						return meltype_on() and icons.ui.Snowflake or icons.ui.AlphabetLatin
+					end,
+					color = function()
+						return meltype_on() and { fg = colors.Blue } or {}
+					end,
+					cond = function()
+						return vim.bo.buftype == ""
+					end,
 				},
 				spaces = {
 					function()
@@ -378,6 +393,7 @@ return {
 					lualine_c = {
 						components.filename,
 						components.encoding,
+						components.meltype,
 						components.diff,
 						components.python_env,
 					},
@@ -401,6 +417,7 @@ return {
 					lualine_c = {
 						components.filename,
 						components.encoding,
+						components.meltype,
 						components.diff,
 						components.python_env,
 					},
