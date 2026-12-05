@@ -792,6 +792,11 @@ in
           $DRY_RUN_CMD cat ${./grok/pager.toml} >"$configDir/pager.toml"
         ''
       );
+      # vim.loader keys its bytecode cache on size and mtime, and every store
+      # file has mtime 1, so an edit of the same size would load the old code
+      clearNvimLoaderCache = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+        $DRY_RUN_CMD rm -rf "''${XDG_CACHE_HOME:-$HOME/.cache}/nvim/luac"
+      '';
     };
     file = {
       # codex skills live outside XDG, in the cross-tool ~/.agents/skills
