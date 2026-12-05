@@ -57,6 +57,7 @@ M.icons = {
 		Git = "",
 	},
 	ui = {
+		AlphabetLatin = "󱌯",
 		ArrowCircleDown = "",
 		ArrowCircleLeft = "",
 		ArrowCircleRight = "",
@@ -139,6 +140,7 @@ M.icons = {
 		Separator = "󰄾",
 		SignIn = "",
 		SignOut = "",
+		Snowflake = "",
 		StepBack = "",
 		StepInto = "",
 		StepOver = "",
