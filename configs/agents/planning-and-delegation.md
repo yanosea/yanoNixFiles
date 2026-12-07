@@ -16,7 +16,7 @@ A matching condition means use that agent. If a condition matched and you did no
 - **planner** (read-only planning): planning applies, as defined above.
 - **worker** (isolated implementation): an independent edit with a clear contract (task, owned files, expected evidence) that can run in parallel with other work, or that would flood your context.
 - **smart** (read-only approach deliberation): the primary agent consults smart for the way forward on non-trivial work — the steps, which subagents (`explore`, `worker`, `planner`, `reviewer`), in what order, and the contract of each. When in doubt, use smart. smart reads what it needs and returns the policy; it never edits and never launches agents. The primary agent then executes the policy itself, launching and verifying each subagent.
-- **reviewer** (independent review): every change before you report it done, single-file fixes and doc, config and refactor changes included. Give it the task, the changed files and the command output you verified. Skip it only when you changed no file or the user told you to. Never send a review to a paid agent, even when `reviewer` falls short.
+- **reviewer** (independent review): every change before you report it done, single-file fixes and doc, config and refactor changes included. Give it the task, the changed files and the command output you verified. Skip it only when you changed no file or the user told you to. Never send a review to a premium agent, even when `reviewer` falls short.
 
 Call independent reads, searches and agents together in one turn, not one per turn. Never let two agents edit the same file.
 

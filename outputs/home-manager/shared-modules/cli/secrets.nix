@@ -88,6 +88,15 @@ in
       OPENCLAW_GATEWAY_TOKEN = {
         path = "${config.xdg.dataHome}/sops/OPENCLAW_GATEWAY_TOKEN";
       };
+      OPENROUTER_API_KEY = {
+        path = "${config.xdg.dataHome}/sops/OPENROUTER_API_KEY";
+      };
+      OPENROUTER_MANAGEMENT_KEY = {
+        path = "${config.xdg.dataHome}/sops/OPENROUTER_MANAGEMENT_KEY";
+      };
+      OPENROUTER_PREMIUM_API_KEY = {
+        path = "${config.xdg.dataHome}/sops/OPENROUTER_PREMIUM_API_KEY";
+      };
       SPOTIFY_ID = {
         path = "${config.xdg.dataHome}/sops/SPOTIFY_ID";
       };

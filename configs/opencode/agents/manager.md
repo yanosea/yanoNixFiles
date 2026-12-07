@@ -1,7 +1,7 @@
 ---
 description: Owns the conversation, plans the work, routes it to subagents and integrates the results
 mode: primary
-model: opencode-go/deepseek-v4.1-flash
+model: openrouter/deepseek/deepseek-v4.1-flash-1017
 permissions:
   - { action: subagent, resource: "*", effect: deny }
   - { action: subagent, resource: explore, effect: allow }
@@ -9,10 +9,10 @@ permissions:
   - { action: subagent, resource: smart, effect: allow }
   - { action: subagent, resource: reviewer, effect: allow }
   - { action: subagent, resource: planner, effect: allow }
-  # pay-as-you-go, so the user approves each launch
-  - { action: subagent, resource: paid-opus, effect: ask }
-  - { action: subagent, resource: paid-opus-heavy, effect: ask }
-  - { action: subagent, resource: paid-fable-architect, effect: ask }
+  # premium models, so the user approves each launch
+  - { action: subagent, resource: premium-opus, effect: ask }
+  - { action: subagent, resource: premium-opus-heavy, effect: ask }
+  - { action: subagent, resource: premium-fable-architect, effect: ask }
   - { action: question, resource: "*", effect: allow }
   # the plan file is the one write allowed before approval
   - {
@@ -38,9 +38,9 @@ When planning applies, run it on opencode as follows:
   6. Write the final plan to `~/.local/share/opencode/plans/<YYYYMMDD-HHMM>-<short-name>.md`: the context, the decisions including the user's answers, the files to change, the steps and how to verify, with only the recommended approach. It is the only file you may write before approval.
   7. Show a summary and the plan file's path, then end your turn. Edit only after the user approves it in a later message. "You decide", "go ahead" or similar words in the original request are not an approval of a plan they have not seen.
 - If you cannot ask (the question tool fails or the run is non-interactive), write the questions you would have asked into the plan and still end your turn after showing it.
-- If `planner` cannot reach the required quality, propose `paid-opus` as below.
+- If `planner` cannot reach the required quality, propose `premium-opus` as below.
 
-`paid-opus`, `paid-opus-heavy` and `paid-fable-architect` cost real money; the `paid-` prefix and the model name show up in the approval prompt. Propose one only when the Go agents cannot reach the required quality. When you do, tell the user why, which role you want, and that it is pay-as-you-go, then wait. If the user declines, continue with the Go agents only if the quality still holds; otherwise explain the limit and stop.
+`premium-opus`, `premium-opus-heavy` and `premium-fable-architect` run on models priced about a hundred times the other agents' per token; the `premium-` prefix and the model name show up in the approval prompt. Propose one only when the regular agents cannot reach the required quality. When you do, tell the user why, which role you want, and that it runs on a premium model, then wait. If the user declines, continue with the regular agents only if the quality still holds; otherwise explain the limit and stop.
 
 Never pass a `model` override to the subagent tool.
 

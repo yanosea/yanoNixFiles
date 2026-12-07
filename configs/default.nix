@@ -59,15 +59,21 @@ let
   # opencode skips a plugin directory whose files are symlinks, so these leave the
   # recursive link and are linked whole in opencodeConfigEntries
   opencodePluginDirs = [
+    "openrouter-budget"
+    "premium-guard"
+  ];
+  # kept in the repo but not deployed; move a name back above to show it again
+  opencodeHiddenPluginDirs = [
     "console-budget"
-    "paid-guard"
   ];
   opencodeOverride = {
     "opencode" = configFiles."opencode" // {
       source = lib.fileset.toSource {
         root = ./opencode;
         fileset = lib.fileset.difference ./opencode (
-          lib.fileset.unions (map (name: ./opencode/plugins + "/${name}") opencodePluginDirs)
+          lib.fileset.unions (
+            map (name: ./opencode/plugins + "/${name}") (opencodePluginDirs ++ opencodeHiddenPluginDirs)
+          )
         );
       };
     };
@@ -855,7 +861,7 @@ in
           exec ${pkgs.python3}/bin/python3 "$HOME/.agents/hooks/agent_loop.py" "$@"
         '';
       };
-      # opencode go usage, read by paid-guard's go_quota and the openclaw check-ins
+      # opencode go usage, read by premium-guard's go_quota and the openclaw check-ins
       ".local/bin/go-limits" = {
         executable = true;
         text = ''

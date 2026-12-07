@@ -1,7 +1,7 @@
 ---
-description: Pay-as-you-go planning and review for when the Go agents cannot reach the required quality; never edits
+description: Premium-model planning and review for when the regular agents cannot reach the required quality; never edits
 mode: subagent
-model: opencode-premium/claude-opus-5-5
+model: openrouter-premium/anthropic/claude-opus-5.5
 steps: 40
 permissions:
   - { action: edit, resource: "*", effect: deny }

@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# sync-models.sh - watch the opencode-go model list on models.dev and write
-# notice.txt when a model is added, removed, repriced, resized or changes status.
+# sync-models.sh - watch the opencode-go model list and the openrouter models in
+# use on models.dev, and write notice.txt when a model is added, removed,
+# repriced, resized or changes status.
 # Runs apart from sync-plugins.sh, so a models.dev outage does not stop the
 # plugin notice, and the fetch runs here, not in the plugin, as there.
 
 set -uo pipefail
 
 CACHE_DIR="${HOME}/.cache/opencode-models-sync"
-STATE="${CACHE_DIR}/state.json"
+# keys carry the provider since openrouter joined, so the state starts anew
+STATE="${CACHE_DIR}/models.json"
 NOTICE="${CACHE_DIR}/notice.txt"
 STAMP="${CACHE_DIR}/fetch.stamp"
 URL="https://models.dev/api.json"
@@ -37,8 +39,16 @@ body=$(curl -sf --max-time 20 "$URL" 2>/dev/null </dev/null) || exit 0
 [ -n "$body" ] || exit 0
 
 # only the fields that can change the plan: price, context, output limit, status
+# openrouter lists hundreds of models, so only the assigned ones are watched
 current=$(jq -c '
-  (."opencode-go".models // {})
+  def watch($provider; $models):
+    $models | with_entries(.key = "\($provider)/\(.key)");
+  (watch("opencode-go"; ."opencode-go".models // {})
+   + watch("openrouter"; (.openrouter.models // {}) | with_entries(select(.key | IN(
+       "anthropic/claude-fable-5.2",
+       "anthropic/claude-opus-5.5",
+       "deepseek/deepseek-v4.1-flash-1017",
+       "z-ai/glm-5.3-flash")))))
   | map_values({
       input: (.cost.input // 0),
       output: (.cost.output // 0),
@@ -90,7 +100,7 @@ else
 
   if [ -n "$shown" ]; then
     {
-      echo "OpenCode Go plan models changed since the last check:"
+      echo "OpenCode Go or OpenRouter models changed since the last check:"
       while IFS=$'\t' read -r kind id note; do
         echo "- $kind: $id $note"
       done <<<"$shown"

@@ -1,7 +1,7 @@
 ---
 description: Deliberates the approach and the subagent-usage policy for non-trivial work; never edits
 mode: subagent
-model: opencode-go/deepseek-v4.1-flash
+model: openrouter/deepseek/deepseek-v4.1-flash-1017
 permissions:
   - { action: edit, resource: "*", effect: deny }
   - { action: subagent, resource: "*", effect: deny }
