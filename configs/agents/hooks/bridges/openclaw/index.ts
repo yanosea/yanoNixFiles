@@ -14,7 +14,7 @@ type API = {
 }
 
 // OpenClaw has no per-agent instruction key and injects only the workspace
-// bootstrap files, so the planning and delegation rules opencode reads from
+// bootstrap files, so the ai stack and the planning rules opencode reads from
 // `instructions` ride on the system prompt here. A helper gets the file too
 // and its last section tells it not to delegate. Re-read only when the path
 // changes, so a test can set it after the first import.
@@ -102,7 +102,7 @@ export default {
       if (rules) added.appendSystemContext = rules
       else if (loaded.path && !warned) {
         warned = true
-        api.logger.warn("OPENCLAW_PLANNING_RULES_FILE could not be read; the planning rules are not in the prompt.")
+        api.logger.warn("OPENCLAW_PLANNING_RULES_FILE could not be read; the ai stack and planning rules are not in the prompt.")
       }
       return Object.keys(added).length ? added : undefined
     }, { timeoutMs: 150_000 })

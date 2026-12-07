@@ -406,10 +406,11 @@ in
             After = [ "sops-nix.service" ];
             # the unit text only changes on an opencode bump, so name the config
             # trees here: a plugin, opencode.jsonc, AGENTS.md or generated
-            # opencode.json edit reloads the service too. a reload reconciles
-            # plugins in place; a restart would cut sessions. builtins.path
-            # keeps each trigger to its own tree, not the whole flake
-            X-Reload-Triggers = [
+            # opencode.json edit restarts the service too. a reload kept the
+            # old plugin store paths and its rpc answered 400, so restart even
+            # though it cuts sessions. builtins.path keeps each trigger to its
+            # own tree, not the whole flake
+            X-Restart-Triggers = [
               (builtins.path {
                 path = ../../../../../configs/agents;
                 name = "opencode-agents";
@@ -435,7 +436,7 @@ in
             # `serve --service` stays in the foreground, hence exec
             Type = "exec";
             ExecReload = "${pkgs.opencode}/bin/opencode reload";
-            ExecStart = "${pkgs.zsh}/bin/zsh -lc 'export FIRECRAWL_API_KEY=\"$$(cat \"$$XDG_DATA_HOME/sops/FIRECRAWL_API_KEY\" 2>/dev/null)\" OPENCODE_PREMIUM_API_KEY=\"$$(cat \"$$XDG_DATA_HOME/sops/OPENCODE_PREMIUM_API_KEY\" 2>/dev/null)\" TAVILY_API_KEY=\"$$(cat \"$$XDG_DATA_HOME/sops/TAVILY_API_KEY\" 2>/dev/null)\"; exec ${pkgs.opencode}/bin/opencode serve --service'";
+            ExecStart = "${pkgs.zsh}/bin/zsh -lc 'export FIRECRAWL_API_KEY=\"$$(cat \"$$XDG_DATA_HOME/sops/FIRECRAWL_API_KEY\" 2>/dev/null)\" OPENROUTER_API_KEY=\"$$(cat \"$$XDG_DATA_HOME/sops/OPENROUTER_API_KEY\" 2>/dev/null)\" OPENROUTER_PREMIUM_API_KEY=\"$$(cat \"$$XDG_DATA_HOME/sops/OPENROUTER_PREMIUM_API_KEY\" 2>/dev/null)\" TAVILY_API_KEY=\"$$(cat \"$$XDG_DATA_HOME/sops/TAVILY_API_KEY\" 2>/dev/null)\"; exec ${pkgs.opencode}/bin/opencode serve --service'";
             Restart = "always";
             RestartSec = 10;
           };

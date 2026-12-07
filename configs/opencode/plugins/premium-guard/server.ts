@@ -1,4 +1,4 @@
-// OpenCode 2.0.32 Effect plugin. Keeps Console pay-as-you-go agents behind a
+// OpenCode 2.0.32 Effect plugin. Keeps the premium-model agents behind a
 // fresh approval and blocks subagent model overrides (anomalyco/opencode#51071).
 import { Plugin } from "@opencode/plugin/effect"
 // The host exposes @opencode/plugin and effect, not @opencode/schema.
@@ -9,15 +9,15 @@ import { readFile } from "node:fs/promises"
 import { homedir } from "node:os"
 import { join } from "node:path"
 
-const PREMIUM = "opencode-premium"
+const PREMIUM = "openrouter-premium"
 // Used with the live agent catalog, so a renamed model cannot drop these.
-const PREMIUM_AGENTS = new Set(["paid-opus", "paid-opus-heavy", "paid-fable-architect"])
+const PREMIUM_AGENTS = new Set(["premium-opus", "premium-opus-heavy", "premium-fable-architect"])
 const SUBAGENT = "subagent"
 const SHELL = "shell"
 const OVERRIDES = ["model", "provider", "providerID", "modelID", "variant"]
 // The shell inherits the premium key, so a nested `opencode run` could skip the
-// approval. A pattern only raises the bar; the Console cap is the backstop.
-const PREMIUM_SHELL = /opencode-premium|OPENCODE_PREMIUM_API_KEY/
+// approval. A pattern only raises the bar; the key's monthly cap is the backstop.
+const PREMIUM_SHELL = /openrouter-premium|OPENROUTER_PREMIUM_API_KEY/
 
 type Ref = { providerID: string; id: string }
 type Call = { agent?: unknown; description?: unknown; prompt?: unknown; sessionID?: unknown }
@@ -33,13 +33,13 @@ const name = (ref?: Ref) => ref ? `${ref.providerID}/${ref.id}` : "inherited"
 function screen(input: unknown): Call | string {
   try {
     const call = typeof input === "string" ? JSON.parse(input) : input
-    if (!call || typeof call !== "object" || Array.isArray(call)) return "Paid guard could not read this subagent call."
+    if (!call || typeof call !== "object" || Array.isArray(call)) return "Premium guard could not read this subagent call."
     if (OVERRIDES.some((key) => key in call && (call as any)[key] !== "" && (call as any)[key] !== undefined)) {
       return "Model overrides are not allowed; pick an agent instead."
     }
     return call
   } catch {
-    return "Paid guard could not read this subagent call."
+    return "Premium guard could not read this subagent call."
   }
 }
 
@@ -68,7 +68,7 @@ export async function exportQuota(path = join(process.env.XDG_CACHE_HOME || join
 }
 
 export default Plugin.define({
-  id: "paid-guard",
+  id: "premium-guard",
   effect: Effect.fn(function* (ctx) {
     // Subagent calls by tool call ID; the permission request carries only that ID.
     const calls = new Map<string, Call>()
@@ -83,7 +83,7 @@ export default Plugin.define({
       if (event.tool === SHELL) {
         const text = typeof event.input === "string" ? event.input : JSON.stringify(event.input ?? "")
         if (PREMIUM_SHELL.test(text)) {
-          return yield* Effect.fail(new ToolError({ message: "Pay-as-you-go access from the shell is not allowed; ask for a paid agent instead." }))
+          return yield* Effect.fail(new ToolError({ message: "Premium-model access from the shell is not allowed; ask for a premium agent instead." }))
         }
         return
       }
@@ -99,33 +99,33 @@ export default Plugin.define({
     // Runs after saved "always" rules are merged; a configured deny never reaches it.
     const evaluate = Effect.fn(function* (event: any) {
       const call = event.source ? calls.get(event.source.id) : undefined
-      const paid: string[] = []
+      const premium: string[] = []
       for (const resource of event.resources) {
         const agent = (yield* ctx.agent.get({ agentID: resource })).data
         // Without its own model a new child runs on the parent's, a resumed one keeps its own.
-        // A sessionID that does not resolve resumes nothing, so it cannot carry a paid model.
+        // A sessionID that does not resolve resumes nothing, so it cannot carry a premium model.
         const resumed = typeof call?.sessionID === "string" && call.sessionID !== ""
           ? yield* model(call.sessionID).pipe(Effect.catchCause(() => Effect.succeed(undefined)))
           : undefined
         const ref = (agent.model as Ref | undefined) ?? resumed ?? (yield* model(event.sessionID))
         if (!PREMIUM_AGENTS.has(agent.id) && ref?.providerID !== PREMIUM && resumed?.providerID !== PREMIUM) continue
         asked.add(`${event.sessionID}:${agent.id}`)
-        paid.push(`Role: ${agent.id} (${clip(agent.description, 120) || "no description"})\nModel: ${name(ref)}`)
+        premium.push(`Role: ${agent.id} (${clip(agent.description, 120) || "no description"})\nModel: ${name(ref)}`)
       }
-      if (!paid.length) return
+      if (!premium.length) return
       event.effect = "ask"
       event.message = [
-        ...paid,
-        "Billing: Console pay-as-you-go, charged to the service account",
+        ...premium,
+        "Billing: OpenRouter, charged to the premium key",
         `Reason: ${clip([call?.description, call?.prompt].filter((x) => typeof x === "string").join(" - "), 300) || "not given"}`,
-        "Monthly cap enforced by Console; the sidebar shows what is left",
+        "Monthly cap enforced on the key; the sidebar shows what is left",
       ].join("\n")
     })
     yield* ctx.permission.hook("evaluate", (event) => {
       if (event.action !== SUBAGENT || event.effect === "deny") return Effect.void
       return evaluate(event).pipe(Effect.catchCause(() => Effect.sync(() => {
         event.effect = "deny"
-        event.message = "Paid guard could not evaluate this subagent; denied."
+        event.message = "Premium guard could not evaluate this subagent; denied."
       })))
     })
 
@@ -135,9 +135,9 @@ export default Plugin.define({
       const session = yield* ctx.session.get({ sessionID: event.sessionID })
       if (session.parentID && asked.has(`${session.parentID}:${session.agent}`)) return
       warned.add(event.sessionID)
-      yield* Effect.logWarning("paid-guard: pay-as-you-go model outside an approved subagent", {
+      yield* Effect.logWarning("premium-guard: premium model outside an approved subagent", {
         sessionID: event.sessionID, agent: event.agent, model: name(event.model), kind: event.kind })
-    }).pipe(Effect.catchCause(() => Effect.logWarning("paid-guard: could not check a pay-as-you-go request", {
+    }).pipe(Effect.catchCause(() => Effect.logWarning("premium-guard: could not check a premium request", {
       sessionID: event.sessionID }))), { providerID: PREMIUM })
 
     yield* ctx.tool.transform((editor) => editor.add({

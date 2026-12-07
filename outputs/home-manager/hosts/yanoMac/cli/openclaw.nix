@@ -66,13 +66,15 @@ let
   # change of provider here fails it ("incompatible with its recorded inference
   # account"); re-declaring keeps the binding, so `openclaw automations rm` it
   # and switch again
-  managerModel = "opencode-go/deepseek-v4.1-flash";
-  # explore reads many files and reports; worker implements. haiku is the cheap
-  # fast reader, while deepseek writes code better (Terminal-Bench 90.6 against
-  # 39.2 vendor, DeepSWE 74.2 against 66.9 for glm-5.3) and costs less of the
-  # shared Go allowance per output token
-  exploreModel = "opencode-go/claude-haiku-5-5";
-  workerModel = "opencode-go/deepseek-v4.1-flash";
+  managerModel = "openrouter/deepseek/deepseek-v4.1-flash-1017";
+  # explore reads many files and reports; worker implements. deepseek writes
+  # code better (Terminal-Bench 90.6 against 39.2 vendor, DeepSWE 74.2 against
+  # 66.9 for glm-5.3), and haiku's price quintuples past 100K tokens
+  exploreModel = managerModel;
+  workerModel = managerModel;
+  reviewerModel = "openrouter/z-ai/glm-5.3-flash";
+  premiumOpus = "openrouter-premium/anthropic/claude-opus-5.5";
+  premiumFable = "openrouter-premium/anthropic/claude-fable-5.2";
   # the opencode roles (configs/opencode/agents), as agents main and dev spawn
   # across agents: a child of the same agent keeps the parent's tools, so
   # only a separate agent can be read-only. each reads the AGENTS.md in its
@@ -114,25 +116,25 @@ let
     # another family than the manager, so it does not favour its own output
     reviewer = {
       name = "independent read-only review";
-      model = "opencode-go/glm-5.3-flash";
+      model = reviewerModel;
       deny = readOnly;
     };
-    # pay-as-you-go on the service account, behind a fresh discord approval
-    # each time (configs/agents/hooks/bridges/openclaw-paid-guard keys on
-    # these names)
-    paid-opus = {
-      name = "pay-as-you-go planning and review";
-      model = "opencode-premium/claude-opus-5-5";
+    # premium models on their own key, behind a fresh discord approval each
+    # time (configs/agents/hooks/bridges/openclaw-premium-guard keys on these
+    # names)
+    premium-opus = {
+      name = "premium planning and review";
+      model = premiumOpus;
       deny = readOnly;
     };
-    paid-opus-heavy = {
-      name = "pay-as-you-go heavy implementation";
-      model = "opencode-premium/claude-opus-5-5";
+    premium-opus-heavy = {
+      name = "premium heavy implementation";
+      model = premiumOpus;
       deny = [ ];
     };
-    paid-fable-architect = {
-      name = "pay-as-you-go design decisions";
-      model = "opencode-premium/claude-fable-5-2";
+    premium-fable-architect = {
+      name = "premium design decisions";
+      model = premiumFable;
       deny = readOnly;
     };
   };
@@ -153,13 +155,23 @@ let
         tools = lib.optionalAttrs (spec.deny != [ ]) { inherit (spec) deny; };
       }
     ) helperRoles;
-  # main and dev run on go, like opencode's manager, and a session may switch
-  # to grok on the supergrok login (models.providers.xai) with `/model`
+  # main and dev run opencode's manager model, and a session may switch to
+  # go until it lapses or to grok on the supergrok login
+  # (models.providers.xai) with `/model`
   managerPolicy = {
     allow = [
+      managerModel
       "opencode-go/*"
       "xai/grok-4.7"
     ];
+  };
+  # openrouter's provider routing per model, as opencode.jsonc sets it. only,
+  # not order: order turns off sticky routing and with it the prompt cache
+  routing = only: zdr: {
+    provider = {
+      inherit only;
+    }
+    // lib.optionalAttrs zdr { inherit zdr; };
   };
   # the xai login also turns these on, and they call api.x.ai, the separately
   # billed console, rather than the supergrok proxy. web_search stays:
@@ -173,8 +185,10 @@ let
   secretKeys = [
     # a personal console key: it calls models as me, so go's allowance applies
     "OPENCODE_API_KEY"
-    # the service account behind the paid helpers, capped in the console
-    "OPENCODE_PREMIUM_API_KEY"
+    # deepseek and glm, capped by month on openrouter
+    "OPENROUTER_API_KEY"
+    # the premium helpers' own key, with its own cap and guardrail
+    "OPENROUTER_PREMIUM_API_KEY"
     "OPENCLAW_DISCORD_BOT_TOKEN"
     "OPENCLAW_DISCORD_CHANNEL_ID"
     # keeps the channel id out of this public repository
@@ -673,7 +687,8 @@ in
       # ends in _FILE; openclaw itself would take the path as the secret
       environment = {
         OPENCODE_API_KEY = secretPath "OPENCODE_API_KEY";
-        OPENCODE_PREMIUM_API_KEY = secretPath "OPENCODE_PREMIUM_API_KEY";
+        OPENROUTER_API_KEY = secretPath "OPENROUTER_API_KEY";
+        OPENROUTER_PREMIUM_API_KEY = secretPath "OPENROUTER_PREMIUM_API_KEY";
         OPENCLAW_DISCORD_BOT_TOKEN = secretPath "OPENCLAW_DISCORD_BOT_TOKEN";
         OPENCLAW_DISCORD_CHANNEL_ID = secretPath "OPENCLAW_DISCORD_CHANNEL_ID";
         OPENCLAW_DISCORD_DEV_CHANNEL_ID = secretPath "OPENCLAW_DISCORD_DEV_CHANNEL_ID";
@@ -694,10 +709,13 @@ in
         # /usr/bin first in PATH. a directory, because the wrapper would cat a
         # file path into the value
         COMMON_HOOK_PYTHON_DIR = "${pkgs.python3}/bin";
-        # the shared planning and delegation rules, which opencode reads from
+        # the shared ai stack and planning rules, which opencode reads from
         # `instructions`; the common-hooks bridge appends this to the prompt.
         # `_FILE` keeps the wrapper from catting the path into the value
-        OPENCLAW_PLANNING_RULES_FILE = "${../../../../../configs/agents/planning-and-delegation.md}";
+        OPENCLAW_PLANNING_RULES_FILE = "${pkgs.concatText "openclaw-rules.md" [
+          ../../../../../configs/agents/ai-stack.md
+          ../../../../../configs/agents/planning-and-delegation.md
+        ]}";
       };
       # the subscription route delegates to the claude cli. gpg lets the dev
       # agent sign its commits as me: branch protection rejects unsigned ones.
@@ -725,6 +743,16 @@ in
               primary = managerModel;
             };
             modelPolicy = managerPolicy;
+            # the bundled openrouter provider forwards params.provider; the
+            # custom premium one only merges extra_body into the request
+            models = {
+              ${managerModel}.params = routing [ "sail-research" "cohere" ] true;
+              ${reviewerModel}.params = routing [ "pareto-inference" ] true;
+              # bedrock and vertex are opus's only zdr endpoints
+              ${premiumOpus}.params.extra_body = routing [ "amazon-bedrock" "google-vertex" ] true;
+              # no zdr endpoint; anthropic keeps it up to 30 days without training
+              ${premiumFable}.params.extra_body = routing [ "anthropic" ] false;
+            };
             # children are leaves, like opencode's subagents; a run has no
             # time limit by default
             subagents = {
@@ -849,81 +877,36 @@ in
         };
         models = {
           providers = {
-            # the bundled opencode-go provider (OPENCODE_API_KEY) has no haiku
-            # in its catalog, so the row is declared here. haiku speaks
-            # anthropic messages, so the row carries its own api and url
-            # rather than the provider's, which the bundled openai-compatible
-            # models keep. the url is the bundled one: go rejects a request
-            # without x-opencode-session, which openclaw sends only there
-            opencode-go = {
-              models = [
-                {
-                  id = "claude-haiku-5-5";
-                  name = "Claude Haiku 5.5";
-                  api = "anthropic-messages";
-                  baseUrl = "https://opencode.ai/zen/go";
-                  # 2026.9.5 predates haiku 5.5 and asks for budget thinking,
-                  # which it rejects; 2026.10.4 knows its adaptive thinking
-                  reasoning = false;
-                  input = [
-                    "text"
-                    "image"
-                  ];
-                  contextWindow = 1000000;
-                  # past 100K tokens the price is five times higher, so the
-                  # sessions compact before that
-                  contextTokens = 100000;
-                  maxTokens = 128000;
-                  cost = {
-                    input = 0.1;
-                    output = 0.5;
-                    cacheRead = 0.01;
-                    cacheWrite = 0.125;
-                  };
-                }
-              ];
-            };
-            # console pay-as-you-go on the service-account key, the same route
-            # as opencode's premium provider; only the paid helpers may run it
-            opencode-premium = {
-              api = "anthropic-messages";
-              baseUrl = "https://opencode.ai/inference/anthropic";
+            # openai-compatible on the premium key. a custom route gets no
+            # prompt-cache hints, so anthropic caches nothing here; the helpers
+            # run rarely enough for that
+            openrouter-premium = {
+              api = "openai-completions";
+              baseUrl = "https://openrouter.ai/api/v1";
               apiKey = {
                 source = "env";
                 provider = "default";
-                id = "OPENCODE_PREMIUM_API_KEY";
-              };
-              # openclaw adds this header only for its bundled opencode urls
-              headers = {
-                x-opencode-session = "openclaw-premium";
+                id = "OPENROUTER_PREMIUM_API_KEY";
               };
               models = [
                 {
-                  id = "claude-opus-5-5";
+                  id = "anthropic/claude-opus-5.5";
                   name = "Claude Opus 5.5";
                   reasoning = true;
                   input = [
                     "text"
                     "image"
                   ];
-                  # the console rejects a request without max_tokens or above
-                  # the model's 128k
                   contextWindow = 1000000;
                   maxTokens = 128000;
-                  # strict tools need additionalProperties = false on every
-                  # object, which not all of openclaw's schemas carry, and the
-                  # console rejects the request then; the bundled go rows turn
-                  # it off too
-                  compat = {
-                    supportsStrictMode = false;
-                  };
                   cost = {
                     input = 4;
                     output = 20;
+                    cacheRead = 0.2;
                   };
                 }
                 {
-                  id = "claude-fable-5-2";
+                  id = "anthropic/claude-fable-5.2";
                   name = "Claude Fable 5.2";
                   reasoning = true;
                   input = [
@@ -931,13 +914,13 @@ in
                     "image"
                   ];
                   contextWindow = 1000000;
-                  maxTokens = 128000;
-                  compat = {
-                    supportsStrictMode = false;
-                  };
+                  # openrouter reserves credit for the whole output limit, and
+                  # 128k of fable's output outran a small balance
+                  maxTokens = 32000;
                   cost = {
                     input = 8;
                     output = 40;
+                    cacheRead = 0.2;
                   };
                 }
               ];
@@ -982,7 +965,7 @@ in
           load = {
             paths = [
               "${../../../../../configs/agents/hooks/bridges/openclaw}"
-              "${../../../../../configs/agents/hooks/bridges/openclaw-paid-guard}"
+              "${../../../../../configs/agents/hooks/bridges/openclaw-premium-guard}"
               # the external parallel plugin, for the key-free web search.
               # `programs.openclaw.runtimePlugins` refuses to sit beside the raw
               # paths above, so its package goes in here directly
@@ -998,7 +981,7 @@ in
                 allowConversationAccess = true;
               };
             };
-            "paid-guard" = {
+            "premium-guard" = {
               enabled = true;
             };
             # carries parallel-free, which needs no key; no apiKey here, so
@@ -1007,7 +990,7 @@ in
               enabled = true;
             };
             # the zen provider would bill the personal key without an
-            # approval; go and the service account keep their own providers
+            # approval; go keeps its own provider
             "opencode" = {
               enabled = false;
             };
@@ -1101,7 +1084,7 @@ in
               "\${OPENCLAW_DISCORD_USER_ID}"
             ];
             dmPolicy = "allowlist";
-            # brings paid-guard's approvals to discord as buttons, in the
+            # brings premium-guard's approvals to discord as buttons, in the
             # channel the request came from rather than a dm; the approvers
             # are commands.ownerAllowFrom
             execApprovals = {

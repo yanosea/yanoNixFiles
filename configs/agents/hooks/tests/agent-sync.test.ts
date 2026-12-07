@@ -414,11 +414,11 @@ describe("opencode sync script", () => {
 })
 
 // the models.dev watch: its own cache and notice, fed by the same fake curl
-const modelIds = ["deepseek-v4.1-flash", "glm-5.3", "hy4-flash", "kimi-k3.1-pro", "minimax-m3", "qwen3.8-flash"]
+const modelIds = ["deepseek-v4.1-flash", "glm-5.3", "hy4-flash", "kimi-k3.1-pro", "minimax-m3", "qwen3.8-flash"].map((id) => `opencode-go/${id}`)
 function modelBox(edit?: (fx: string) => void) {
   const box = sandbox(edit)
   const cache = join(box.home, ".cache/opencode-models-sync")
-  return { ...box, cache, statePath: join(cache, "state.json"), noticePath: join(cache, "notice.txt"), stampPath: join(cache, "fetch.stamp") }
+  return { ...box, cache, statePath: join(cache, "models.json"), noticePath: join(cache, "notice.txt"), stampPath: join(cache, "fetch.stamp") }
 }
 
 // the models in the fixture catalogue, edited in place before the next run
@@ -458,7 +458,20 @@ describe("opencode models sync script", () => {
     })
     elapse(box)
     await syncModels(box)
-    expect(changeRows(read(box.noticePath))).toEqual(["- new: mimo-v2.6-flash listed"])
+    expect(changeRows(read(box.noticePath))).toEqual(["- new: opencode-go/mimo-v2.6-flash listed"])
+  })
+
+  test("only the assigned openrouter models are watched", async () => {
+    const box = modelBox()
+    await syncModels(box)
+    const file = join(box.fx, "models/api.json")
+    const doc = JSON.parse(readFileSync(file, "utf8"))
+    const model = { limit: { context: 1048576, output: 131072 }, cost: { input: 0.04, output: 0.08, cache_read: 0.03 } }
+    doc.openrouter = { models: { "z-ai/glm-5.3-flash": model, "z-ai/glm-5.3": model } }
+    writeFileSync(file, JSON.stringify(doc))
+    elapse(box)
+    await syncModels(box)
+    expect(changeRows(read(box.noticePath))).toEqual(["- new: openrouter/z-ai/glm-5.3-flash listed"])
   })
 
   test("a price change is announced as price", async () => {
@@ -467,7 +480,7 @@ describe("opencode models sync script", () => {
     editModels(box.fx, (models) => (models["glm-5.3"].cost.input = 0.7))
     elapse(box)
     await syncModels(box)
-    expect(changeRows(read(box.noticePath))).toEqual(["- price: glm-5.3 input 0.6->0.7, output 2.2->2.2, cache_read 0.11->0.11"])
+    expect(changeRows(read(box.noticePath))).toEqual(["- price: opencode-go/glm-5.3 input 0.6->0.7, output 2.2->2.2, cache_read 0.11->0.11"])
   })
 
   test("a context change is announced as context", async () => {
@@ -476,7 +489,7 @@ describe("opencode models sync script", () => {
     editModels(box.fx, (models) => (models["glm-5.3"].limit.context = 300000))
     elapse(box)
     await syncModels(box)
-    expect(changeRows(read(box.noticePath))).toEqual(["- context: glm-5.3 context 200000->300000, output 131072->131072"])
+    expect(changeRows(read(box.noticePath))).toEqual(["- context: opencode-go/glm-5.3 context 200000->300000, output 131072->131072"])
   })
 
   test("a status change is announced as status", async () => {
@@ -485,7 +498,7 @@ describe("opencode models sync script", () => {
     editModels(box.fx, (models) => (models["minimax-m3"].status = "deprecated"))
     elapse(box)
     await syncModels(box)
-    expect(changeRows(read(box.noticePath))).toEqual(["- status: minimax-m3 status active->deprecated"])
+    expect(changeRows(read(box.noticePath))).toEqual(["- status: opencode-go/minimax-m3 status active->deprecated"])
   })
 
   test("a corrupt state is set aside and the run starts over as a first run", async () => {
@@ -516,8 +529,8 @@ describe("opencode models sync script", () => {
     editModels(box.fx, (models) => delete models["qwen3.8-flash"])
     elapse(box)
     await syncModels(box)
-    expect(changeRows(read(box.noticePath))).toEqual(["- removed: qwen3.8-flash no longer listed"])
-    expect(Object.keys(JSON.parse(read(box.statePath)!).models)).not.toContain("qwen3.8-flash")
+    expect(changeRows(read(box.noticePath))).toEqual(["- removed: opencode-go/qwen3.8-flash no longer listed"])
+    expect(Object.keys(JSON.parse(read(box.statePath)!).models)).not.toContain("opencode-go/qwen3.8-flash")
   })
 
   test("a run with no change removes the notice and keeps the state", async () => {

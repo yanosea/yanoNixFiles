@@ -3,24 +3,47 @@
   // nix owns the binary
   "update": "disable",
   "share": "disabled",
-  // fallback for sessions with no agent model; keep it on go so the catalog
-  // never falls back to a pay-as-you-go model
-  "model": "opencode-go/deepseek-v4.1-flash",
+  // fallback for sessions with no agent model
+  "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
   // manager routes work to the agents in agents/
   "default_agent": "manager",
-  // the personal console sign-in keeps a member budget for go extra usage, so
-  // its pay-as-you-go models are hidden; paid work goes through opencode-premium
+  // the console sign-in only serves go until it lapses; its pay-as-you-go
+  // models stay hidden
   "policies": [{ "action": "provider.use", "resource": "opencode", "effect": "deny" }],
+  // every model.body reaches openrouter's provider routing. only, not order:
+  // order turns off sticky routing and with it the prompt cache. zdr matches the
+  // account's privacy settings and holds if they change
   "providers": {
-    // console pay-as-you-go through a service-account key from sops, exported
+    "openrouter": {
+      "models": {
+        "deepseek/deepseek-v4.1-flash-1017": {
+          "body": { "provider": { "only": ["sail-research", "cohere"], "zdr": true } }
+        },
+        "z-ai/glm-5.3-flash": {
+          "body": { "provider": { "only": ["pareto-inference"], "zdr": true } }
+        }
+      }
+    },
+    // a second key from sops with its own monthly cap and guardrail, exported
     // by zsh (configs/zsh/rc/credentials.zsh) and the background service
-    "opencode-premium": {
-      "name": "OpenCode Premium",
-      "env": ["OPENCODE_PREMIUM_API_KEY"],
-      "canonical": "opencode",
-      "package": "@opencode/ai/providers/anthropic",
-      "settings": { "baseURL": "https://opencode.ai/inference/anthropic/v1" },
-      "models": { "claude-opus-5-5": {}, "claude-fable-5-2": {} }
+    "openrouter-premium": {
+      "name": "OpenRouter Premium",
+      "env": ["OPENROUTER_PREMIUM_API_KEY"],
+      "canonical": "openrouter",
+      "package": "@opencode/ai/providers/openrouter",
+      "models": {
+        // bedrock and vertex are opus's only zdr endpoints
+        "anthropic/claude-opus-5.5": {
+          "body": { "provider": { "only": ["amazon-bedrock", "google-vertex"], "zdr": true } }
+        },
+        // no zdr endpoint, so anthropic keeps it up to 30 days without training.
+        // openrouter reserves credit for the whole output limit, and 128k of
+        // fable's output outran a $10 balance
+        "anthropic/claude-fable-5.2": {
+          "limit": { "output": 32000 },
+          "body": { "provider": { "only": ["anthropic"] } }
+        }
+      }
     }
   },
   // the built-ins would bypass manager's routing: general runs on the parent's
@@ -28,8 +51,13 @@
   "agents": {
     "build": { "disabled": true },
     "plan": { "disabled": true },
-    "general": { "disabled": true }
+    "general": { "disabled": true },
+    // unset, opencode picks the provider's small model by itself
+    "title": { "model": "openrouter/deepseek/deepseek-v4.1-flash-1017" }
   },
+  // a long tool result is resent on every later turn; the cut keeps its file
+  // on disk for the agent to read in parts. defaults are 2000 lines and 50 KiB
+  "tool_output": { "max_lines": 400, "max_bytes": 16384 },
   // the other agent clis run in auto mode
   "permissions": [
     { "action": "edit", "resource": "*", "effect": "allow" },
@@ -42,11 +70,15 @@
     { "action": "webfetch", "resource": "*", "effect": "allow" },
     { "action": "websearch", "resource": "*", "effect": "allow" }
   ],
+  // the built-in websearch tool on our own Tavily key; unset, the console
+  // workspace default is Hosted Web Search, billed by opencode per search
+  "websearch": { "provider": "tavily" },
   // ambient instruction files, joined into every session with AGENTS.md; the
   // leading ~ expands to the host home, so the path is valid on every host
   "instructions": [
     "~/.config/opencode/instructions/websearch.md",
-    // shared with openclaw's main and dev, which read it through the bridge
+    // shared with openclaw's main and dev, which read them through the bridge
+    "~/.agents/ai-stack.md",
     "~/.agents/planning-and-delegation.md"
   ],
   // opencode's own vendor plugins; opencode fetches them from npm, and

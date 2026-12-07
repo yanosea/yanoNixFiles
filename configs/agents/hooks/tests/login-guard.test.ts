@@ -35,9 +35,10 @@ describe("login-guard", () => {
     const none = connection(undefined)
     expect(await unusable(none, ["firecrawl"], { FIRECRAWL_API_KEY: "x" })).toEqual([])
     expect(await unusable(none, ["openai"], { FIRECRAWL_API_KEY: "x" })).toEqual(["openai not connected"])
+    expect(await unusable(none, ["openrouter", "openrouter-premium"], { OPENROUTER_API_KEY: "x" })).toEqual(["openrouter-premium not connected"])
   })
 
   test("the expected list is the six kept connected", () => {
-    expect(EXPECTED).toEqual(["firecrawl", "openai", "opencode", "opencode-premium", "tavily", "xai"])
+    expect(EXPECTED).toEqual(["firecrawl", "openai", "opencode", "openrouter", "openrouter-premium", "tavily", "xai"])
   })
 })

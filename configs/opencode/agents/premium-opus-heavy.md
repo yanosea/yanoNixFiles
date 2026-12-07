@@ -1,7 +1,7 @@
 ---
-description: Pay-as-you-go heavy implementation for when the Go agents cannot reach the required quality
+description: Premium-model heavy implementation for when the regular agents cannot reach the required quality
 mode: subagent
-model: opencode-premium/claude-opus-5-5
+model: openrouter-premium/anthropic/claude-opus-5.5
 steps: 60
 permissions:
   - { action: subagent, resource: "*", effect: deny }

@@ -3,11 +3,16 @@
 import { Plugin } from "@opencode/plugin"
 
 // EDIT ME: the integrations that should stay connected.
-export const EXPECTED = ["firecrawl", "openai", "opencode", "opencode-premium", "tavily", "xai"]
+export const EXPECTED = ["firecrawl", "openai", "opencode", "openrouter", "openrouter-premium", "tavily", "xai"]
 
 // Integrations without a connection can still work from a variable the CLI reads
-// itself: firecrawl has no env method, and its plugin falls back to process.env.
-export const ENV_FALLBACK: Record<string, string> = { firecrawl: "FIRECRAWL_API_KEY" }
+// itself: firecrawl has no env method, and its plugin falls back to process.env;
+// the openrouter providers read their key from the environment.
+export const ENV_FALLBACK: Record<string, string> = {
+  firecrawl: "FIRECRAWL_API_KEY",
+  openrouter: "OPENROUTER_API_KEY",
+  "openrouter-premium": "OPENROUTER_PREMIUM_API_KEY",
+}
 
 type Connection = { type: string; name?: string }
 

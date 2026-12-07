@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "nod
 import { join } from "node:path"
 import { tmpdir } from "node:os"
 
-const dir = mkdtempSync(join(tmpdir(), "paid-guard-"))
+const dir = mkdtempSync(join(tmpdir(), "premium-guard-"))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 // Same direct Effect fixture as bridges.test.ts, plus the operators this plugin uses.
@@ -25,29 +25,29 @@ const Effect = {
 const ToolError = class extends Error { _tag = "Tool.Error"; constructor(input: any) { super(input.message) } }
 // mock.module is process-wide and bridges.test.ts mocks "effect" differently,
 // so a copy of the plugin imports these fixtures from a local module instead.
-;(globalThis as any).paidGuardFixture = { Effect, Plugin: { define: (value: any) => value }, ToolError }
-writeFileSync(join(dir, "fixture.ts"), "const f = (globalThis as any).paidGuardFixture\nexport const { Effect, Plugin, ToolError: Error } = f\n")
-const source = readFileSync(join(import.meta.dir, "../../../opencode/plugins/paid-guard/server.ts"), "utf8")
+;(globalThis as any).premiumGuardFixture = { Effect, Plugin: { define: (value: any) => value }, ToolError }
+writeFileSync(join(dir, "fixture.ts"), "const f = (globalThis as any).premiumGuardFixture\nexport const { Effect, Plugin, ToolError: Error } = f\n")
+const source = readFileSync(join(import.meta.dir, "../../../opencode/plugins/premium-guard/server.ts"), "utf8")
   .replace(/from "(effect|@opencode\/plugin\/effect|@opencode\/plugin\/promise\/tool)"/g, `from ${JSON.stringify(join(dir, "fixture.ts"))}`)
 expect(source.match(/fixture\.ts"/g)?.length).toBe(3)
-writeFileSync(join(dir, "paid-guard.ts"), source)
+writeFileSync(join(dir, "premium-guard.ts"), source)
 
 const agents: Record<string, any> = {
   worker: { id: "worker", description: "Implements a change", model: { providerID: "opencode-go", id: "kimi-k3" } },
   explore: { id: "explore", description: "Reads code" },
-  "paid-opus-heavy": { id: "paid-opus-heavy", description: "Hard reasoning", model: { providerID: "opencode-premium", id: "claude-opus-5-5" } },
-  "paid-fable-architect": { id: "paid-fable-architect", description: "Designs", model: { providerID: "opencode-go", id: "renamed" } },
-  custom: { id: "custom", description: "Unlisted", model: { providerID: "opencode-premium", id: "claude-fable-5-2" } },
+  "premium-opus-heavy": { id: "premium-opus-heavy", description: "Hard reasoning", model: { providerID: "openrouter-premium", id: "anthropic/claude-opus-5.5" } },
+  "premium-fable-architect": { id: "premium-fable-architect", description: "Designs", model: { providerID: "opencode-go", id: "renamed" } },
+  custom: { id: "custom", description: "Unlisted", model: { providerID: "openrouter-premium", id: "anthropic/claude-fable-5.2" } },
 }
 const sessions: Record<string, any> = {
   parent: { id: "parent", agent: "manager", model: { providerID: "opencode-go", id: "kimi-k3" } },
-  paidParent: { id: "paidParent", agent: "manager", model: { providerID: "opencode-premium", id: "claude-opus-5-5" } },
-  oldChild: { id: "oldChild", parentID: "parent", agent: "paid-opus-heavy", model: { providerID: "opencode-premium", id: "claude-opus-5-5" } },
-  child: { id: "child", parentID: "parent", agent: "paid-opus-heavy" },
+  premiumParent: { id: "premiumParent", agent: "manager", model: { providerID: "openrouter-premium", id: "anthropic/claude-opus-5.5" } },
+  oldChild: { id: "oldChild", parentID: "parent", agent: "premium-opus-heavy", model: { providerID: "openrouter-premium", id: "anthropic/claude-opus-5.5" } },
+  child: { id: "child", parentID: "parent", agent: "premium-opus-heavy" },
 }
 
 async function load(overrides: Record<string, any> = {}) {
-  const { default: plugin } = await import(join(dir, "paid-guard.ts"))
+  const { default: plugin } = await import(join(dir, "premium-guard.ts"))
   const hooks = new Map<string, Function>(); const options = new Map<string, any>(); const tools: any[] = []
   const register = (prefix: string) => (name: string, fn: Function, opts?: any) => fx(() => { hooks.set(`${prefix}.${name}`, fn); options.set(`${prefix}.${name}`, opts) })
   const lookup = (table: Record<string, any>, key: string) => { if (!table[key]) throw new Error(`missing ${key}`); return table[key] }
@@ -59,7 +59,7 @@ async function load(overrides: Record<string, any> = {}) {
     ...overrides,
   }
   await run(plugin.effect(ctx as any))
-  expect(plugin.id).toBe("paid-guard")
+  expect(plugin.id).toBe("premium-guard")
   const before = (id: string, input: unknown, tool = "subagent") => run(hooks.get("tool.execute.before")!({ tool, id, sessionID: "parent", input }))
   const evaluate = async (event: any) => { await run(hooks.get("permission.evaluate")!(event)); return event }
   return { hooks, options, tools, before, evaluate }
@@ -67,13 +67,13 @@ async function load(overrides: Record<string, any> = {}) {
 const permission = (resource: string, effect = "allow", id = "c1", sessionID = "parent") =>
   ({ sessionID, action: "subagent", resources: [resource], source: { type: "tool", messageID: "m", id }, effect })
 
-describe("paid guard", () => {
+describe("premium guard", () => {
   test("denies a model or provider override on the subagent tool", async () => {
     const { before } = await load()
     for (const input of [
-      { agent: "worker", description: "d", prompt: "p", model: "opencode-premium/claude-opus-5-5" },
-      JSON.stringify({ agent: "worker", description: "d", prompt: "p", model: "opencode-premium/claude-fable-5-2" }),
-      { agent: "worker", description: "d", prompt: "p", provider: "opencode-premium" },
+      { agent: "worker", description: "d", prompt: "p", model: "openrouter-premium/anthropic/claude-opus-5.5" },
+      JSON.stringify({ agent: "worker", description: "d", prompt: "p", model: "openrouter-premium/anthropic/claude-fable-5.2" }),
+      { agent: "worker", description: "d", prompt: "p", provider: "openrouter-premium" },
     ]) {
       try { await before("c0", input); throw new Error("denial missing") }
       catch (error: any) { expect(error._tag).toBe("Tool.Error"); expect(error.message).toContain("Model overrides are not allowed") }
@@ -85,8 +85,8 @@ describe("paid guard", () => {
   test("denies shell commands that reach the premium provider or its key", async () => {
     const { before } = await load()
     for (const command of [
-      "opencode run -m opencode-premium/claude-opus-5-5 'Reply OK' </dev/null",
-      "curl -H \"x-api-key: $OPENCODE_PREMIUM_API_KEY\" https://opencode.ai/inference/anthropic/v1/messages",
+      "opencode run -m openrouter-premium/anthropic/claude-opus-5.5 'Reply OK' </dev/null",
+      "curl -H \"x-api-key: $OPENROUTER_PREMIUM_API_KEY\" https://openrouter.ai/api/v1/chat/completions",
     ]) {
       try { await before("c1", { command }, "shell"); throw new Error("denial missing") }
       catch (error: any) { expect(error._tag).toBe("Tool.Error"); expect(error.message).toContain("not allowed") }
@@ -96,34 +96,34 @@ describe("paid guard", () => {
 
   test("forces a fresh prompt for a premium agent despite a saved always or config allow", async () => {
     const { before, evaluate } = await load()
-    await before("c1", { agent: "paid-opus-heavy", description: "Review the migration", prompt: "Check every step of the plan" })
-    const event = await evaluate(permission("paid-opus-heavy", "allow"))
+    await before("c1", { agent: "premium-opus-heavy", description: "Review the migration", prompt: "Check every step of the plan" })
+    const event = await evaluate(permission("premium-opus-heavy", "allow"))
     expect(event.effect).toBe("ask")
-    for (const text of ["Role: paid-opus-heavy (Hard reasoning)", "Model: opencode-premium/claude-opus-5-5",
-      "Console pay-as-you-go, charged to the service account", "Reason: Review the migration - Check every step", "Monthly cap enforced by Console; the sidebar shows what is left"]) {
+    for (const text of ["Role: premium-opus-heavy (Hard reasoning)", "Model: openrouter-premium/anthropic/claude-opus-5.5",
+      "OpenRouter, charged to the premium key", "Reason: Review the migration - Check every step", "Monthly cap enforced on the key; the sidebar shows what is left"]) {
       expect(event.message).toContain(text)
     }
     // Live catalog and fallback list each mark an agent as premium on their own.
     expect((await evaluate(permission("custom"))).effect).toBe("ask")
-    expect((await evaluate(permission("paid-fable-architect"))).effect).toBe("ask")
+    expect((await evaluate(permission("premium-fable-architect"))).effect).toBe("ask")
     // A long prompt is truncated.
-    await before("c2", { agent: "paid-opus-heavy", description: "d", prompt: "x".repeat(2000) })
-    expect((await evaluate(permission("paid-opus-heavy", "allow", "c2"))).message.length).toBeLessThan(700)
+    await before("c2", { agent: "premium-opus-heavy", description: "d", prompt: "x".repeat(2000) })
+    expect((await evaluate(permission("premium-opus-heavy", "allow", "c2"))).message.length).toBeLessThan(700)
   })
 
-  test("premium also covers a resumed paid child and a model inherited from a paid parent", async () => {
+  test("premium also covers a resumed premium child and a model inherited from a premium parent", async () => {
     const { before, evaluate } = await load()
     await before("c3", { agent: "worker", description: "d", prompt: "p", sessionID: "oldChild" })
     expect((await evaluate(permission("worker", "allow", "c3"))).effect).toBe("ask")
-    expect((await evaluate(permission("explore", "allow", "c4", "paidParent"))).effect).toBe("ask")
+    expect((await evaluate(permission("explore", "allow", "c4", "premiumParent"))).effect).toBe("ask")
   })
 
   test("a sessionID that does not resolve resumes nothing and is not denied", async () => {
     const { before, evaluate } = await load()
     await before("c10", { agent: "worker", description: "d", prompt: "p", sessionID: "ses" })
     expect((await evaluate(permission("worker", "allow", "c10"))).effect).toBe("allow")
-    await before("c11", { agent: "paid-opus-heavy", description: "d", prompt: "p", sessionID: "ses" })
-    expect((await evaluate(permission("paid-opus-heavy", "allow", "c11"))).effect).toBe("ask")
+    await before("c11", { agent: "premium-opus-heavy", description: "d", prompt: "p", sessionID: "ses" })
+    expect((await evaluate(permission("premium-opus-heavy", "allow", "c11"))).effect).toBe("ask")
   })
 
   test("leaves non-premium subagents, other actions and configured denies untouched", async () => {
@@ -132,8 +132,8 @@ describe("paid guard", () => {
     const allowed = await evaluate(permission("worker", "allow", "c5"))
     expect(allowed.effect).toBe("allow"); expect(allowed.message).toBeUndefined()
     expect((await evaluate(permission("explore", "ask", "c6"))).effect).toBe("ask")
-    expect((await evaluate({ ...permission("paid-opus-heavy"), action: "shell" })).effect).toBe("allow")
-    expect((await evaluate(permission("paid-opus-heavy", "deny"))).effect).toBe("deny")
+    expect((await evaluate({ ...permission("premium-opus-heavy"), action: "shell" })).effect).toBe("allow")
+    expect((await evaluate(permission("premium-opus-heavy", "deny"))).effect).toBe("deny")
   })
 
   test("fails closed when the decision cannot be made", async () => {
@@ -148,23 +148,23 @@ describe("paid guard", () => {
     expect((await broken.evaluate(permission("worker"))).effect).toBe("deny")
   })
 
-  test("warns once for a paid request outside an approved child, never blocks", async () => {
+  test("warns once for a premium request outside an approved child, never blocks", async () => {
     const { before, evaluate, hooks, options } = await load()
-    expect(options.get("session.model.request")).toEqual({ providerID: "opencode-premium" })
-    const request = (sessionID: string) => run(hooks.get("session.model.request")!({ sessionID, agent: "manager", kind: "primary", model: { providerID: "opencode-premium", id: "claude-opus-5-5" } }))
+    expect(options.get("session.model.request")).toEqual({ providerID: "openrouter-premium" })
+    const request = (sessionID: string) => run(hooks.get("session.model.request")!({ sessionID, agent: "manager", kind: "primary", model: { providerID: "openrouter-premium", id: "anthropic/claude-opus-5.5" } }))
     logs.length = 0
-    await before("c9", { agent: "paid-opus-heavy", description: "d", prompt: "p" })
-    await evaluate(permission("paid-opus-heavy", "allow", "c9"))
+    await before("c9", { agent: "premium-opus-heavy", description: "d", prompt: "p" })
+    await evaluate(permission("premium-opus-heavy", "allow", "c9"))
     await request("child")
     expect(logs).toEqual([])
-    await request("paidParent"); await request("paidParent")
-    expect(logs).toEqual(["paid-guard: pay-as-you-go model outside an approved subagent"])
+    await request("premiumParent"); await request("premiumParent")
+    expect(logs).toEqual(["premium-guard: premium model outside an approved subagent"])
     await request("missing")
     expect(logs.at(-1)).toContain("could not check")
   })
 
   test("go_quota prints the go-limits line, even on its exit 1 and 2", async () => {
-    const { goQuota } = await import(join(dir, "paid-guard.ts"))
+    const { goQuota } = await import(join(dir, "premium-guard.ts"))
     const bin = join(dir, "go-limits")
     writeFileSync(bin, "#!/bin/sh\necho 'opencode-go via key (live): 5h 4% used'\nexit 1\n", { mode: 0o755 })
     expect(await goQuota(bin)).toBe("opencode-go via key (live): 5h 4% used")
@@ -204,13 +204,13 @@ describe("paid guard", () => {
 
 describe("notices", () => {
   test("picks subagent requests that carry a message", async () => {
-    const { notices } = await import("../../../opencode/plugins/paid-guard/notice.ts")
+    const { notices } = await import("../../../opencode/plugins/premium-guard/notice.ts")
     expect(notices([
       { id: "a", action: "shell", message: "x" },
       { id: "b", action: "subagent" },
       { id: "c", action: "subagent", message: "  " },
-      { id: "d", action: "subagent", message: "Role: paid-opus\nModel: opencode-premium/claude-opus-5-5\n" },
+      { id: "d", action: "subagent", message: "Role: premium-opus\nModel: openrouter-premium/anthropic/claude-opus-5.5\n" },
       null,
-    ])).toEqual([{ id: "d", lines: ["Role: paid-opus", "Model: opencode-premium/claude-opus-5-5"] }])
+    ])).toEqual([{ id: "d", lines: ["Role: premium-opus", "Model: openrouter-premium/anthropic/claude-opus-5.5"] }])
   })
 })
