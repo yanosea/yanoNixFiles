@@ -442,8 +442,10 @@ in
       # `--declaration-key` is an upsert: re-running this updates the existing
       # job in place rather than adding a second one, so activation is safe to
       # repeat. that key is the job's identity — renaming it creates a second
-      # job and orphans the first, so it has to stay put
-      openclawAutomations = lib.hm.dag.entryAfter [ "openclawLaunchdRelink" ] ''
+      # job and orphans the first, so it has to stay put. after
+      # setupLaunchAgents, which is what loads a changed plist: before it the
+      # gateway still has the old env and refuses a job whose model needs a new key
+      openclawAutomations = lib.hm.dag.entryAfter [ "openclawLaunchdRelink" "setupLaunchAgents" ] ''
         # without the env the cli reads its own default config, points at
         # `ws://` and never reaches this gateway. the redirections matter just
         # as much: the cli reaches for the terminal, and activation does not
