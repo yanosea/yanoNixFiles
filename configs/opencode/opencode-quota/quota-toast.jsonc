@@ -5,16 +5,16 @@
   // maintainerAnnouncements do not carry over.
   "enabledProviders": ["opencode-go", "opencode"],
   "tuiCommandDisplay": "inline",
-  // one line below the prompt, like the other clis' statusline
-  "tuiCompactStatus": { "enabled": true },
+  // go and zen stay usable but hidden; true shows a line below the prompt
+  "tuiCompactStatus": { "enabled": false },
   // every window per provider, not just the tightest one
   "formatStyle": "allWindows",
   // used, limit and remaining, plus zen's balance and auto-reload rows
   "accountingDetail": "detailed",
   // five-hour, weekly and monthly
   "opencodeGoWindows": ["rolling", "weekly", "monthly"],
-  // the collapsed panel shows go's five-hour row
-  "tuiSidebarPanel": { "enabled": true, "opencodeGoPreferredWindow": "rolling" },
+  // hidden like the status line; shown, it collapses to go's five-hour row
+  "tuiSidebarPanel": { "enabled": false, "opencodeGoPreferredWindow": "rolling" },
   "enableToast": false,
   // the tui writes $XDG_CACHE_HOME/opencode/quota-export.json for plugins to read
   "export": { "enabled": true },
