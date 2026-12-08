@@ -92,6 +92,13 @@
       enable = true;
       interval = "daily";
     };
+    openssh = {
+      enable = true;
+      settings = {
+        KbdInteractiveAuthentication = false;
+        PasswordAuthentication = false;
+      };
+    };
     upower = {
       enable = true;
     };
