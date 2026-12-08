@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test"
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
-import { fetchStatus, formatStatus, parseCredits, parseKey } from "../../../opencode/plugins/openrouter-budget/budget.ts"
+import { fetchStatus, formatStatus, parseCredits, parseKey, parseWorkspace } from "../../../opencode/plugins/openrouter-budget/budget.ts"
 
 const root = join(import.meta.dir, "../../../opencode/plugins/openrouter-budget")
 const key = (extra = {}) => ({ data: { limit: 80, limit_remaining: 70, usage_monthly: 10, usage_daily: 1.5, usage_weekly: 4, ...extra } })
@@ -28,6 +28,14 @@ describe("parse", () => {
     expect(parseCredits({ data: { total_credits: 10, total_usage: 2.5 } })).toBe(7.5)
     expect(parseCredits({ data: { total_credits: "10" } })).toBeUndefined()
   })
+  test("takes the tightest workspace budget and skips the key's own", () => {
+    const budget = (scope: string, limit: number, spent: number) =>
+      ({ scope, limit_usd: limit, spend_usd: spent, remaining_usd: limit - spent })
+    expect(parseWorkspace({ data: { budgets: [budget("key_limit", 100, 99), budget("workspace", 100, 30), budget("workspace", 10, 5)] } }))
+      .toEqual({ limit: 10, spent: 5, remaining: 5 })
+    expect(parseWorkspace({ data: { budgets: [budget("key_limit", 100, 1)] } })).toBeUndefined()
+    expect(parseWorkspace(key())).toBeUndefined()
+  })
 })
 
 describe("format", () => {
@@ -45,6 +53,9 @@ describe("format", () => {
       "premium   unavailable (HTTP 401)",
     ])
     for (const line of lines) expect(line.length).toBeLessThan(38)
+    // the shared workspace budget comes before the keys
+    expect(formatStatus({ balance: 9.5, total: { limit: 100, spent: 75, remaining: 25 }, keys: [] }).slice(2))
+      .toEqual([`total   ${"█".repeat(5)}${"░".repeat(15)}  25%`, "  used $75.00 / $100.00"])
     // overspent keys clamp to an empty bar
     expect(formatStatus({ balance: 0, keys: [{ label: "premium", value: { limit: 20, remaining: -1, month: 21, day: 0, week: 0 } }] })[2])
       .toBe(`premium ${"░".repeat(20)}   0%`)
@@ -57,13 +68,15 @@ describe("format", () => {
 
 describe("fetch", () => {
   test("reads each key with itself and the balance with the first key", async () => {
+    const workspace = { budgets: [{ scope: "workspace", limit_usd: 100, spend_usd: 12, remaining_usd: 88 }] }
     const { request, seen } = respond({
-      "/key Bearer normal-key": key(),
+      "/key Bearer normal-key": key(workspace),
       "/key Bearer premium-key": key({ limit: 20, usage_monthly: 2 }),
       "/credits": { data: { total_credits: 10, total_usage: 1 } },
     })
     const status = await fetchStatus(env, request)
     expect(status.balance).toBe(9)
+    expect(status.total).toEqual({ limit: 100, spent: 12, remaining: 88 })
     expect(status.keys.map((item) => typeof item.value === "string" ? item.value : item.value.limit)).toEqual([80, 20])
     expect(seen.find((item) => item.url.endsWith("/credits"))?.auth).toBe("Bearer normal-key")
   })
