@@ -339,3 +339,100 @@ else:print(json.dumps({'action':'allow','context':''}))
   await run(nativeEvent({type:"session.status",data:{sessionID:"stops",status:{type:"idle"}}}))
   expect(await dispatch()).toEqual(["handover"])
 })
+
+test("OpenCode sends one fix request when a plain turn's natural stop fails its checks", async () => {
+  const {createPlugin}=await import("../bridges/opencode.ts")
+  const protocol=join(dir,"correction.py"), outcome=join(dir,"correction-outcome.json"), protocolLog=join(dir,"correction.jsonl")
+  writeFileSync(protocol, `import argparse,json,sys
+p=argparse.ArgumentParser();p.add_argument('--harness');p.add_argument('--event');a=p.parse_args();d=json.load(sys.stdin)
+with open(${JSON.stringify(protocolLog)},'a') as f:f.write(json.dumps({'event':a.event,'payload':d})+'\\n')
+if a.event in ('session.idle','session.execution.succeeded'):print(open(${JSON.stringify(outcome)}).read())
+elif a.event=='LoopValidateDelivery':print(json.dumps({'valid':d.get('correction') is True and d.get('request_id')=='prompt:m1'}))
+else:print('{}')
+`)
+  const handlers=new Map<string,Function>(), prompts:any[]=[]; let fail=false
+  const register=(name:string,fn:Function)=>fx(()=>{handlers.set(name,fn)})
+  const ctx={session:{get:()=>fx(()=>({location:{directory:dir}})),hook:register,
+    prompt:(input:any)=>fx(async()=>{prompts.push(input);if(fail)throw new Error("transport uncertain");await run(handlers.get("prompt")!({sessionID:input.sessionID,messageID:"fix",metadata:input.metadata,prompt:{text:input.text}}));return {}})},
+    tool:{hook:register},event:{subscribe:()=>({pipe:(...fs:Function[])=>fs.reduce((x,f)=>f(x),[] as any)})}}
+  await run(createPlugin({entry:protocol}).effect(ctx as any))
+  const failed={action:"continue",context:"Fix the reported issues once, then rerun the relevant checks.\ncheck.sh: FAIL",correction:"prompt:m1"}
+  const finish=async(sessionID:string,reason="stop")=>{await run(nativeEvent({type:"session.step.ended",data:{sessionID,finish:reason}}));await run(nativeEvent({type:"session.execution.succeeded",data:{sessionID}}))}
+  writeFileSync(outcome, JSON.stringify(failed))
+  // An idle status, a failed run and a non-natural finish never send.
+  await run(nativeEvent({type:"session.status",data:{sessionID:"plain",status:{type:"idle"}}}))
+  await run(nativeEvent({type:"session.execution.failed",data:{sessionID:"plain",error:{message:"failed"}}}))
+  await finish("plain","length")
+  expect(prompts).toHaveLength(0)
+  await finish("plain")
+  expect(prompts).toHaveLength(1)
+  expect(prompts[0].text).toBe(failed.context)
+  expect(prompts[0].metadata).toEqual({commonLoopRequest:"prompt:m1",commonCorrection:true})
+  const rows=readFileSync(protocolLog,"utf8").trim().split("\n").map(x=>JSON.parse(x))
+  const check=rows.find(x=>x.event==="LoopValidateDelivery")
+  expect(check.payload.correction).toBe(true)
+  // The fix request is not a human prompt: it opens no new turn.
+  expect(rows.some(x=>x.event==="UserPromptSubmit")).toBe(false)
+  // The hooks grant one correction per turn; the next failed stop only reports.
+  writeFileSync(outcome, JSON.stringify({action:"notify",context:"check.sh: FAIL"}))
+  await finish("plain")
+  expect(prompts).toHaveLength(1)
+  // An unknown send is not retried and the result waits for the next input.
+  writeFileSync(outcome, JSON.stringify({...failed,correction:"prompt:m2"}))
+  fail=true
+  await finish("unknown")
+  expect(prompts).toHaveLength(2)
+  const model={sessionID:"unknown",system:[] as any[]}
+  await run(handlers.get("context")!(model))
+  expect(model.system.map((x:any)=>x.text)).toContain(`Post-work checks after the previous turn (common-hooks) reported:\n${failed.context}`)
+})
+
+test("OpenCode new input before the fix request is sent revokes it", async () => {
+  const {createPlugin}=await import("../bridges/opencode.ts")
+  const protocol=join(dir,"correction-race.py")
+  writeFileSync(protocol, `import argparse,json,sys,time
+p=argparse.ArgumentParser();p.add_argument('--harness');p.add_argument('--event');a=p.parse_args();json.load(sys.stdin)
+if a.event=='session.execution.succeeded':
+ time.sleep(.08)
+ print(json.dumps({'action':'continue','context':'fix','correction':'prompt:m1'}))
+elif a.event=='LoopValidateDelivery':print(json.dumps({'valid':True}))
+else:print('{}')
+`)
+  const handlers=new Map<string,Function>(); let prompts=0
+  const register=(name:string,fn:Function)=>fx(()=>{handlers.set(name,fn)})
+  const ctx={session:{get:()=>fx(()=>({location:{directory:dir}})),hook:register,prompt:()=>fx(()=>{prompts++;return {}})},tool:{hook:register},event:{subscribe:()=>({pipe:(...fs:Function[])=>fs.reduce((x,f)=>f(x),[] as any)})}}
+  await run(createPlugin({entry:protocol}).effect(ctx as any))
+  await run(nativeEvent({type:"session.step.ended",data:{sessionID:"race",finish:"stop"}}))
+  const complete=run(nativeEvent({type:"session.execution.succeeded",data:{sessionID:"race"}}))
+  await new Promise(resolve=>setTimeout(resolve,20))
+  await run(handlers.get("prompt")!({sessionID:"race",messageID:"human",prompt:{text:"next"}}))
+  await complete
+  expect(prompts).toBe(0)
+})
+
+test("OpenCode passes a tool result with an image to the hook without its file data", async () => {
+  const {createPlugin}=await import("../bridges/opencode.ts")
+  const handlers=new Map<string,Function>()
+  const register=(name:string,fn:Function)=>fx(()=>{handlers.set(name,fn)})
+  const ctx={session:{get:()=>fx(()=>({location:{directory:dir}})),hook:register},tool:{hook:register},event:{subscribe:()=>({pipe:(...fs:Function[])=>fs.reduce((x,f)=>f(x),[] as any)})}}
+  const image={type:"file",uri:"data:image/png;base64,"+"A".repeat(5*1024*1024),mime:"image/png",name:"shot.png"}
+  const event=()=>({sessionID:"image",messageID:"m",id:"c",tool:"read",info:{description:"Read a file"},input:{filePath:join(dir,"shot.png")},
+    status:"completed",result:{output:"x".repeat(600*1024),content:[{type:"text",text:"Image read successfully"},image]}})
+  // The real hook rejects any input over 4 MiB, which the raw event exceeds.
+  const real=createPlugin({entry:join(import.meta.dir,"../common_hook.py")})
+  await run(real.effect(ctx as any))
+  const post=event()
+  await run(handlers.get("execute.after")!(post))
+  expect(JSON.stringify(post.result.content)).not.toContain("Malformed hook input")
+  expect(post.result.content[1]).toEqual(image)
+  await run(createPlugin().effect(ctx as any))
+  await run(handlers.get("execute.after")!(event()))
+  const sent=calls().filter(x=>x.event==="execute.after").at(-1).payload
+  expect(JSON.stringify(sent).length).toBeLessThan(1024*1024)
+  expect(sent.tool).toBe("read")
+  expect(sent.input).toEqual({filePath:join(dir,"shot.png")})
+  expect(sent.status).toBe("completed")
+  expect(sent.info).toBeUndefined()
+  expect(sent.result.content).toEqual([{type:"text",text:"Image read successfully"},{type:"file",mime:"image/png",name:"shot.png"}])
+  expect(sent.result.output).toEndWith(`characters omitted]`)
+})
