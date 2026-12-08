@@ -1,6 +1,9 @@
 """Release-contract fixtures, not evidence of live native firing."""
 
+import subprocess
 import sys
+import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -453,6 +456,50 @@ class AdapterContracts(unittest.TestCase):
             "revise",
         )
         self.assertNotIn("action", self.a.emit("openclaw", "agent_end", value)[0])
+
+    def test_opencode_natural_stop_failure_grants_one_correction_for_the_turn(self):
+        import common_hook
+
+        with (
+            tempfile.TemporaryDirectory() as workspace,
+            tempfile.TemporaryDirectory() as states,
+        ):
+            subprocess.run(["git", "init", "-q", workspace], check=True)
+            native = {"workspace": workspace, "harness": "opencode", "session_id": "s"}
+            root, _ = common_hook.repository(Path(workspace).resolve())
+            location = common_hook.state_location(root, "opencode", "s", states)
+            stop = self.a.normalize(
+                "opencode",
+                "session.execution.succeeded",
+                {"sessionID": "s", "cwd": workspace, "stop_reason": "natural"},
+            )
+            issues = [{"kind": "check", "message": "check.sh: FAIL"}]
+            with common_hook.locked_state(location, time.monotonic() + 2) as state:
+                state["current_turn"] = "prompt:m1"
+                first = common_hook.stop_result(stop, state, issues, False)
+                second = common_hook.stop_result(stop, state, issues, False)
+            output, code = self.a.emit("opencode", "session.execution.succeeded", first)
+            self.assertEqual(
+                (output["action"], output["correction"], code),
+                ("continue", "prompt:m1", 0),
+            )
+            self.assertNotIn("loop", output)
+            self.assertEqual(second["action"], "notify")
+            self.assertNotIn(
+                "correction",
+                self.a.emit("opencode", "session.execution.succeeded", second)[0],
+            )
+            self.assertTrue(
+                common_hook.validate_correction(native, "prompt:m1", states)
+            )
+            self.assertFalse(
+                common_hook.validate_correction(native, "prompt:m0", states)
+            )
+            with common_hook.locked_state(location, time.monotonic() + 2) as state:
+                state["current_turn"] = "prompt:m2"
+            self.assertFalse(
+                common_hook.validate_correction(native, "prompt:m1", states)
+            )
 
     def test_bad_payload_rejected(self):
         for value in ([], None, "text"):

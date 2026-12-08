@@ -1,4 +1,4 @@
-// OpenCode 2.0.32 Effect plugin. execute.before denies via native Tool.Error.
+// OpenCode 2.4.5 Effect plugin. execute.before denies via native Tool.Error.
 import { Plugin } from "@opencode/plugin/effect"
 // The host exposes @opencode/plugin and effect, not @opencode/schema.
 // This public re-export resolves to the host's exact native Tool.Error class.
@@ -9,7 +9,7 @@ import { homedir } from "node:os"
 import { join } from "node:path"
 
 type Result = { decision?: string; reason?: string; context?: string; action?: string; claimed?: boolean; valid?: boolean;
-  loop?: { id: string; state: string; request_id?: string; owner_epoch?: number } }
+  correction?: string; loop?: { id: string; state: string; request_id?: string; owner_epoch?: number } }
 function invoke(event: string, payload: object, entry?: string, timeoutMs = 120_000): Promise<Result> {
   return new Promise((resolve) => {
     const path = entry || process.env.COMMON_HOOK_ENTRY || join(homedir(), ".agents/hooks/common_hook.py")
@@ -77,7 +77,8 @@ export function createPlugin(options: { entry?: string; id?: string; timeoutMs?:
           // Global/project plugins share one durable coordinator. A non-sender
           // admission callback validates the claimed request without reclaiming.
           const validated = yield* call("LoopValidateDelivery", { sessionID: event.sessionID,
-            request_id: own, loop_id: event.metadata?.commonLoopID, owner_epoch: event.metadata?.commonLoopOwnerEpoch })
+            request_id: own, loop_id: event.metadata?.commonLoopID, owner_epoch: event.metadata?.commonLoopOwnerEpoch,
+            correction: event.metadata?.commonCorrection === true })
           if (!validated.valid) return yield* Effect.fail(new Error("Development loop continuation is no longer authorized."))
           return
         }
@@ -187,9 +188,24 @@ export function createPlugin(options: { entry?: string; id?: string; timeoutMs?:
           const result = yield* call("session.execution.succeeded", { sessionID, stop_reason: stopReason,
             stop_event_id: event.id, stop_event_seq: seq })
           const request = result.loop?.request_id
-          if (stopReason !== "natural" || result.action !== "continue" || result.loop?.state !== "running" || !request) {
+          const correction = !result.loop && typeof result.correction === "string" ? result.correction : undefined
+          if (stopReason !== "natural" || result.action !== "continue" || !correction && (result.loop?.state !== "running" || !request)) {
             if (result.context) console.error(result.context)
             keepStop(sessionID, result)
+            return
+          }
+          if (correction) {
+            // Claude Code blocks its stop once per turn; this sends that one fix
+            // request. New input revokes it, and an unknown send is not retried.
+            if (observedEpoch !== epoch(sessionID)) return keepStop(sessionID, result)
+            pending.set(sessionID, { request: correction, epoch: observedEpoch, loop: undefined })
+            const sent = yield* ctx.session.prompt({ sessionID: sessionID as any, text: result.context || result.reason || "Fix the reported issues once, then rerun the relevant checks.",
+              metadata: { commonLoopRequest: correction, commonCorrection: true } }).pipe(
+              Effect.flatMap(() => Effect.sync(() => true)),
+              Effect.catch(() => Effect.sync(() => false)),
+            )
+            if (pending.get(sessionID)?.request === correction) pending.delete(sessionID)
+            if (!sent) keepStop(sessionID, result)
             return
           }
           const delivery = { sessionID, request_id: request, loop_id: result.loop.id, owner_epoch: result.loop.owner_epoch }

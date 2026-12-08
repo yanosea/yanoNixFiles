@@ -413,8 +413,9 @@ def emit(harness, event, result):
             # The bridge tells a clean stop ("allow") from one to report.
             "action": action,
         }
-        if "loop" in result:
-            output["loop"] = result["loop"]
+        for key in ("correction", "loop"):
+            if key in result:
+                output[key] = result[key]
         return output, 0
     if kind == "stop" and action == "continue" and harness in STOP_CONTROL:
         return {"decision": "block", "reason": message}, 0

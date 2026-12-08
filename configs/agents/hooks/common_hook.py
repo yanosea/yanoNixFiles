@@ -922,13 +922,32 @@ def stop_result(event, state, issues, pending):
         return result("notify", message, issues, pending)
     if event.get("stop_control") and key not in corrections:
         corrections.append(key)
-        return result(
+        value = result(
             "continue",
             "Fix the reported issues once, then rerun the relevant checks.\n" + message,
             issues,
             pending,
         )
+        # A bridge that sends the fix itself validates it against this turn.
+        value["correction"] = key
+        return value
     return result("notify", message, issues, pending)
+
+
+def validate_correction(event, key, state_dir=None):
+    """Read-only: the granted correction still belongs to the current turn."""
+    workspace = Path(event["workspace"]).expanduser().resolve()
+    deadline = time.monotonic() + 2
+    root, _ = repository(workspace, deadline)
+    location = state_location(
+        root or workspace, event["harness"], event["session_id"], state_dir
+    )
+    with locked_state(location, deadline) as state:
+        return (
+            isinstance(key, str)
+            and key == state.get("current_turn", "unknown-turn")
+            and key in state.get("corrections", [])
+        )
 
 
 def handle_event(event, policy=None, state_dir=None):
@@ -1219,7 +1238,12 @@ def main(argv=None):
             )
             request_id = payload.get("request_id")
             if args.event == "LoopValidateDelivery":
-                print(json.dumps({"valid": validate_delivery(native, request_id)}))
+                valid = (
+                    validate_correction(native, request_id)
+                    if payload.get("correction") is True
+                    else validate_delivery(native, request_id)
+                )
+                print(json.dumps({"valid": valid}))
             elif args.event == "LoopClaimDelivery":
                 print(json.dumps({"claimed": claim_delivery(native, request_id)}))
             else:
