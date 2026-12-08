@@ -409,3 +409,30 @@ else:print('{}')
   await complete
   expect(prompts).toBe(0)
 })
+
+test("OpenCode passes a tool result with an image to the hook without its file data", async () => {
+  const {createPlugin}=await import("../bridges/opencode.ts")
+  const handlers=new Map<string,Function>()
+  const register=(name:string,fn:Function)=>fx(()=>{handlers.set(name,fn)})
+  const ctx={session:{get:()=>fx(()=>({location:{directory:dir}})),hook:register},tool:{hook:register},event:{subscribe:()=>({pipe:(...fs:Function[])=>fs.reduce((x,f)=>f(x),[] as any)})}}
+  const image={type:"file",uri:"data:image/png;base64,"+"A".repeat(5*1024*1024),mime:"image/png",name:"shot.png"}
+  const event=()=>({sessionID:"image",messageID:"m",id:"c",tool:"read",info:{description:"Read a file"},input:{filePath:join(dir,"shot.png")},
+    status:"completed",result:{output:"x".repeat(600*1024),content:[{type:"text",text:"Image read successfully"},image]}})
+  // The real hook rejects any input over 4 MiB, which the raw event exceeds.
+  const real=createPlugin({entry:join(import.meta.dir,"../common_hook.py")})
+  await run(real.effect(ctx as any))
+  const post=event()
+  await run(handlers.get("execute.after")!(post))
+  expect(JSON.stringify(post.result.content)).not.toContain("Malformed hook input")
+  expect(post.result.content[1]).toEqual(image)
+  await run(createPlugin().effect(ctx as any))
+  await run(handlers.get("execute.after")!(event()))
+  const sent=calls().filter(x=>x.event==="execute.after").at(-1).payload
+  expect(JSON.stringify(sent).length).toBeLessThan(1024*1024)
+  expect(sent.tool).toBe("read")
+  expect(sent.input).toEqual({filePath:join(dir,"shot.png")})
+  expect(sent.status).toBe("completed")
+  expect(sent.info).toBeUndefined()
+  expect(sent.result.content).toEqual([{type:"text",text:"Image read successfully"},{type:"file",mime:"image/png",name:"shot.png"}])
+  expect(sent.result.output).toEndWith(`characters omitted]`)
+})

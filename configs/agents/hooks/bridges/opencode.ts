@@ -32,6 +32,25 @@ function invoke(event: string, payload: object, entry?: string, timeoutMs = 120_
   })
 }
 
+// Image reads return file parts whose data URI can pass the hook's 4 MiB input
+// limit. The checks read the tool, input, status and text, so only those go.
+const TEXT_LIMIT = 512 * 1024
+function toolEvent(event: any) {
+  const { info: _info, result, error, ...rest } = event
+  let room = TEXT_LIMIT
+  const clip = (text: string) => {
+    const kept = text.slice(0, Math.max(room, 0))
+    room -= kept.length
+    return kept.length < text.length ? `${kept}\n[${text.length - kept.length} characters omitted]` : kept
+  }
+  // The model reads content, so it takes the budget before output.
+  const content = typeof result?.content === "string" ? clip(result.content) : (result?.content || []).map((part: any) => part.type === "text"
+    ? { type: "text", text: clip(part.text) } : { type: part.type, mime: part.mime, name: part.name })
+  return { ...rest, ...(error ? { error: { message: error.message } } : {}), ...(result ? { result: {
+    content, ...(typeof result.output === "string" ? { output: clip(result.output) } : {}),
+  } } : {}) }
+}
+
 export function createPlugin(options: { entry?: string; id?: string; timeoutMs?: number } = {}) {
   // Project idle gates may need a longer audit; other events stay within 120s.
   const timeoutMs = options.timeoutMs ?? 120_000
@@ -129,7 +148,7 @@ export function createPlugin(options: { entry?: string; id?: string; timeoutMs?:
         if (result.decision === "deny") return yield* Effect.fail(new ToolError({ message: result.reason || "Common policy denied this tool call." }))
       }))
       yield* ctx.tool.hook("execute.after", Effect.fn(function* (event) {
-        const result = yield* call("execute.after", event)
+        const result = yield* call("execute.after", toolEvent(event))
         if (!result.context) return
         if (event.status === "completed") {
           const content = event.result.content

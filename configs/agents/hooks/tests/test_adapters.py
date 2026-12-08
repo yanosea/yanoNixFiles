@@ -1,5 +1,6 @@
 """Release-contract fixtures, not evidence of live native firing."""
 
+import json
 import subprocess
 import sys
 import tempfile
@@ -500,6 +501,48 @@ class AdapterContracts(unittest.TestCase):
             self.assertFalse(
                 common_hook.validate_correction(native, "prompt:m1", states)
             )
+
+    def test_opencode_tool_result_over_the_input_limit_is_rejected(self):
+        import common_hook
+
+        image = "data:image/png;base64," + "A" * common_hook.MAX_INPUT
+        raw = {
+            "sessionID": "s",
+            "tool": "read",
+            "input": {"filePath": "a.png"},
+            "status": "completed",
+            "result": {
+                "content": [
+                    {"type": "text", "text": "read"},
+                    {"type": "file", "uri": image, "mime": "image/png"},
+                ]
+            },
+        }
+        run = subprocess.run(
+            [
+                sys.executable,
+                str(HOOKS / "common_hook.py"),
+                "--harness",
+                "opencode",
+                "--event",
+                "execute.after",
+            ],
+            input=json.dumps(raw),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertIn("Malformed hook input: Hook input exceeds size limit", run.stdout)
+        # The bridge drops the file data and keeps what the checks read.
+        raw["result"]["content"][1] = {"type": "file", "mime": "image/png"}
+        event = self.a.normalize("opencode", "execute.after", raw)
+        self.assertEqual(
+            (event["kind"], event["tool_name"], event["tool_input"]),
+            ("post", "read", {"filePath": "a.png"}),
+        )
+        self.assertEqual(
+            event["tool_result"]["content"][0], {"type": "text", "text": "read"}
+        )
 
     def test_bad_payload_rejected(self):
         for value in ([], None, "text"):
