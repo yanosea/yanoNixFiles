@@ -26,17 +26,12 @@ let
   rmOpencodeJson = ''
     rm -f "$HOME/.config/opencode/opencode.json"
   '';
-  # shared host shapes: the nixos hosts share system and osType and default to
-  # removing CLAUDE.md, and the mac hosts are identical
-  nixosHost = {
-    system = "x86_64-linux";
-    osType = "nixos";
-    preHomeCommands = rmClaudeMd + rmOpencodeJson;
-  };
-  macHost = {
-    system = "aarch64-darwin";
-    osType = "darwin";
-    preHomeCommands = rmClaudeMd + rmOpencodeJson;
+  # the files above, as the default preHomeCommands of a host
+  clearBeforeHome = rmClaudeMd + rmOpencodeJson;
+  # shared host shape: system and osType differ, the clearing does not
+  mkHost = system: osType: {
+    inherit system osType;
+    preHomeCommands = clearBeforeHome;
   };
   # host configurations; the attribute name is the hostname
   hosts =
@@ -51,21 +46,18 @@ let
       )
       {
         # nixos
-        yanoNixOs = nixosHost // {
-          preHomeCommands =
-            rmClaudeMd
-            + rmOpencodeJson
-            + ''
-              rm -fr "$HOME/.config/fcitx5/config"
-              rm -fr "$HOME/.config/fcitx5/profile"
-            '';
+        yanoNixOs = mkHost "x86_64-linux" "nixos" // {
+          preHomeCommands = clearBeforeHome + ''
+            rm -fr "$HOME/.config/fcitx5/config"
+            rm -fr "$HOME/.config/fcitx5/profile"
+          '';
         };
         # nixos (wsl)
-        yanoNixOsWsl = nixosHost;
+        yanoNixOsWsl = mkHost "x86_64-linux" "nixos";
         # mac
-        yanoMac = macHost;
+        yanoMac = mkHost "aarch64-darwin" "darwin";
         # mac book
-        yanoMacBook = macHost;
+        yanoMacBook = mkHost "aarch64-darwin" "darwin";
       };
   # helper to create system command
   mkSystemCommand =
@@ -252,6 +244,9 @@ let
       type = "app";
       program = "${script}";
     };
+  # a generated target script, or an error for a name no generator produced
+  targetScript =
+    commands: target: commands.${target} or "${messages.error "unsupported target: ${target}"}";
   # create host-specific app
   mkHostApp =
     p: hostname: target:
@@ -271,7 +266,7 @@ let
       fi
       # execute target action
       ${messages.blank}
-      ${commands.${target} or "${messages.error "unsupported target: ${target}"}"}
+      ${targetScript commands target}
     '';
   # create auto-detect app (detects hostname at runtime)
   mkAutoDetectApp =
@@ -368,7 +363,7 @@ let
     p: target:
     mkApp p "util-${target}" ''
       ${messages.blank}
-      ${utilityCommands.${target} or "${messages.error "unsupported target: ${target}"}"}
+      ${targetScript utilityCommands target}
     '';
   # host-specific targets
   hostTargets = [
