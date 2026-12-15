@@ -41,11 +41,7 @@ let
     };
 in
 # generate configurations for all hosts
-builtins.listToAttrs (
-  builtins.attrValues (
-    builtins.mapAttrs (hostname: hostConfig: {
-      name = "${username}@${hostname}";
-      value = mkHostHomeConfig hostname hostConfig;
-    }) hostConfigs
-  )
-)
+inputs.nixpkgs.lib.mapAttrs' (hostname: hostConfig: {
+  name = "${username}@${hostname}";
+  value = mkHostHomeConfig hostname hostConfig;
+}) hostConfigs
