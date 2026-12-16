@@ -593,10 +593,33 @@ in
               --agent dev \
               --cron "40 6 * * *" --tz Asia/Tokyo --exact \
               --session isolated \
+              --timeout-seconds 600 \
               --no-deliver --channel discord \
               --to "channel:$(${pkgs.coreutils}/bin/cat "$devChannel")" \
               --message "Use the models-watch skill."; then
               echo "failed to declare the dev models-watch automation" >&2
+            else
+              # add has no failure-alert flags, so edit the declared job in place
+              modelsWatchId="$(${lib.getExe config.programs.openclaw.package} automations list --json </dev/null 2>/dev/null | ${pkgs.jq}/bin/jq -r '.jobs[]? | select(.declarationKey == "workspace-dev:models-watch") | .id // empty' | ${pkgs.coreutils}/bin/head -n 1)" || true
+              if [ -n "$modelsWatchId" ]; then
+                modelsWatchEdited=""
+                for _ in $(${pkgs.coreutils}/bin/seq 1 10); do
+                  if $DRY_RUN_CMD ${lib.getExe config.programs.openclaw.package} automations edit "$modelsWatchId" \
+                    --failure-alert --failure-alert-mode announce \
+                    --failure-alert-channel discord \
+                    --failure-alert-to "channel:$(${pkgs.coreutils}/bin/cat "$devChannel")" \
+                    --failure-alert-cooldown 1h </dev/null >/dev/null 2>&1; then
+                    modelsWatchEdited=1
+                    break
+                  fi
+                  ${pkgs.coreutils}/bin/sleep 1
+                done
+                if [ -z "$modelsWatchEdited" ]; then
+                  echo "failed to set failure alert on dev-models-watch" >&2
+                fi
+              else
+                echo "missing dev-models-watch job id; skipped failure alert" >&2
+              fi
             fi
             if ! $DRY_RUN_CMD declareAutomation \
               --name dev-trends \
