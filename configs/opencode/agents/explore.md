@@ -1,7 +1,7 @@
 ---
 description: Use when finding the files would mean reading many files or long outputs. Searches and reads code, docs and the web, and reports findings with file paths; never edits
 mode: subagent
-model: openrouter/deepseek/deepseek-v4.1-flash-1017
+model: openrouter/deepseek/deepseek-v4.1-flash-1214
 permissions:
   # only the built-in tools that read stay: MCP tools (<server>_<tool>),
   # plugin tools and execute (code mode) fall under this first rule, and

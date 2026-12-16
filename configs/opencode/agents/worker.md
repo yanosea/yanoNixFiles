@@ -1,7 +1,7 @@
 ---
 description: Implements an isolated change with a clear contract (task, owned files, expected evidence)
 mode: subagent
-model: openrouter/deepseek/deepseek-v4.1-flash-1017
+model: openrouter/deepseek/deepseek-v4.1-flash-1214
 permissions:
   - { action: subagent, resource: "*", effect: deny }
 ---

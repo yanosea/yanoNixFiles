@@ -1,7 +1,7 @@
 ---
 description: Owns the conversation, plans the work, routes it to subagents and integrates the results
 mode: primary
-model: openrouter/deepseek/deepseek-v4.1-flash-1017
+model: openrouter/deepseek/deepseek-v4.1-flash-1214
 permissions:
   - { action: subagent, resource: "*", effect: deny }
   - { action: subagent, resource: explore, effect: allow }
