@@ -66,10 +66,10 @@ let
   # change of provider here fails it ("incompatible with its recorded inference
   # account"); re-declaring keeps the binding, so `openclaw automations rm` it
   # and switch again
-  managerModel = "openrouter/deepseek/deepseek-v4.1-flash-1017";
+  managerModel = "openrouter/deepseek/deepseek-v4.1-flash-1214";
   # explore reads many files and reports; worker implements. deepseek writes
-  # code better (Terminal-Bench 90.6 against 39.2 vendor, DeepSWE 74.2 against
-  # 66.9 for glm-5.3), and haiku's price quintuples past 100K tokens
+  # code better (Terminal-Bench 4.1 61.1 against 39.2 for 1017), and
+  # haiku's price quintuples past 100K tokens
   exploreModel = managerModel;
   workerModel = managerModel;
   reviewerModel = "openrouter/z-ai/glm-5.3-flash";
@@ -582,6 +582,22 @@ in
           if [ ! -s "$devChannel" ]; then
             echo "missing $devChannel; skipped declaring the dev jobs" >&2
           else
+            # dev's daily model catalogue watch: after dev-feeds (6:30) and
+            # before dev-trends (7:00), so a new model is evaluated before the
+            # day's threads fill. the skill decides, and says nothing when the
+            # catalogue did not change
+            if ! $DRY_RUN_CMD declareAutomation \
+              --name dev-models-watch \
+              --display-name "Dev models watch" \
+              --declaration-key workspace-dev:models-watch \
+              --agent dev \
+              --cron "40 6 * * *" --tz Asia/Tokyo --exact \
+              --session isolated \
+              --no-deliver --channel discord \
+              --to "channel:$(${pkgs.coreutils}/bin/cat "$devChannel")" \
+              --message "Use the models-watch skill."; then
+              echo "failed to declare the dev models-watch automation" >&2
+            fi
             if ! $DRY_RUN_CMD declareAutomation \
               --name dev-trends \
               --display-name "Dev trends" \
@@ -748,8 +764,14 @@ in
             # the bundled openrouter provider forwards params.provider; the
             # custom premium one only merges extra_body into the request
             models = {
-              ${managerModel}.params = routing [ "sail-research" "cohere" ] true;
-              ${reviewerModel}.params = routing [ "pareto-inference" ] true;
+              ${managerModel}.params = routing [ "tenstorrent" ] false;
+              # built-in openrouter skips serviceTier as OpenAI-only shaping;
+              # extra_body merges service_tier into the request for fireworks flex
+              ${reviewerModel}.params = (routing [ "fireworks" ] false) // {
+                extra_body = {
+                  service_tier = "flex";
+                };
+              };
               # bedrock and vertex are opus's only zdr endpoints
               ${premiumOpus}.params.extra_body = routing [ "amazon-bedrock" "google-vertex" ] true;
               # no zdr endpoint; anthropic keeps it up to 30 days without training

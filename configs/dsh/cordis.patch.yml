@@ -3,18 +3,31 @@
 # profile's own cordis.patch.yml and replaces the whole llm-pi-ai entry, so
 # providers are declared here rather than in Settings -> Models.
 # openrouter is a built-in pi-ai provider that reads OPENROUTER_API_KEY, which
-# credentials.zsh exports from sops. the explicit list keeps the picker to the
-# assigned two. dsh refuses compat.openRouterRouting, so the key's guardrail
-# and the account's zdr setting pick the provider instead of opencode's only
+# credentials.zsh exports from sops. dsh refuses compat.openRouterRouting and
+# service_tier, so the guardrail's provider allowlist (tenstorrent, fireworks,
+# bedrock) picks the provider instead of opencode's only, and reviewer runs on
+# fireworks' standard lane rather than flex. the installed catalog lacks
+# deepseek-v4.1-flash-1214 and openrouter is mixed-protocol, so 1214 needs its
+# own openai-completions route (still the same key and OpenRouter endpoint)
 - id: llm-pi-ai
   config:
     providers:
       openrouter:
         models:
-          - id: deepseek/deepseek-v4.1-flash-1017
           - id: z-ai/glm-5.3-flash
-# new sessions start on openrouter instead of the official deepseek api, which has no key here
+      openrouter-1214:
+        displayName: OpenRouter DeepSeek
+        apiKeyEnv: OPENROUTER_API_KEY
+        api: openai-completions
+        baseURL: https://openrouter.ai/api/v1
+        models:
+          - id: deepseek/deepseek-v4.1-flash-1214
+            reasoningEfforts:
+              low: low
+              high: high
+              max: max
+# new sessions start on the custom OpenRouter route instead of the official deepseek api, which has no key here
 - id: agent-default-model
   config:
-    provider: openrouter
-    model: deepseek/deepseek-v4.1-flash-1017
+    provider: openrouter-1214
+    model: deepseek/deepseek-v4.1-flash-1214

@@ -1,7 +1,7 @@
 ---
 description: Deliberates the approach and the subagent-usage policy for non-trivial work; never edits
 mode: subagent
-model: openrouter/deepseek/deepseek-v4.1-flash-1017
+model: openrouter/deepseek/deepseek-v4.1-flash-1214
 permissions:
   # only the built-in tools that read stay: MCP tools (<server>_<tool>),
   # plugin tools and execute (code mode) fall under this first rule, and
