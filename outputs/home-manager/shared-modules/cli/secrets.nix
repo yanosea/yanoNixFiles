@@ -55,8 +55,11 @@ in
     gpg-agent = {
       enable = true;
       pinentry = {
-        package = pkgs.pinentry-curses;
+        # darwin goes through the profile (pinentry-curses is in home.packages)
+        # so gc cannot delete the path a running agent holds
+        package = if pkgs.stdenv.hostPlatform.isDarwin then null else pkgs.pinentry-curses;
       };
+      extraConfig = lib.optionalString pkgs.stdenv.hostPlatform.isDarwin "pinentry-program ${config.home.profileDirectory}/bin/pinentry";
       enableSshSupport = false;
     };
   };
