@@ -2,7 +2,7 @@
 // detached, so a session never waits on them or sees their output.
 import { Plugin } from "@opencode/plugin"
 import { spawn } from "node:child_process"
-import { existsSync, readFileSync } from "node:fs"
+import { existsSync, readFileSync, unwatchFile, watchFile } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
 
@@ -10,7 +10,6 @@ import { join } from "node:path"
 export const SCRIPTS = [
   ".gemini/config/scripts/sync-mcp-servers.sh",
   ".gemini/config/scripts/sync-plugins.sh",
-  ".gemini/config/scripts/save-settings.sh",
   ".config/opencode/scripts/sync-plugins.sh",
 ]
 // the background service outlives sessions, so the first prompt of a session
@@ -72,9 +71,90 @@ export function notices(home = homedir()) {
   }
 }
 
+// the live files the tuis rewrite outside a session; the watcher saves each at
+// once, with its own lock so two files of one target do not overlap
+export function saveTargets(home = homedir(), env: Record<string, string | undefined> = process.env) {
+  const config = env.XDG_CONFIG_HOME || join(home, ".config")
+  const grok = env.GROK_HOME || join(home, ".config/grok")
+  const codex = env.CODEX_HOME || join(home, ".config/codex")
+  return [
+    {
+      lock: ".cache/agent-sync/save-cli.lock",
+      script: ".config/opencode/scripts/save-cli.sh",
+      files: [join(config, "opencode/cli.json")],
+    },
+    {
+      lock: ".cache/agent-sync/save-quota-settings.lock",
+      script: ".config/opencode/scripts/save-quota-settings.sh",
+      files: [join(config, "opencode/opencode-quota/settings.jsonc")],
+    },
+    {
+      lock: ".cache/agent-sync/save-antigravity.lock",
+      script: ".gemini/config/scripts/save-settings.sh",
+      files: [join(home, ".gemini/antigravity-cli/settings.json")],
+    },
+    {
+      lock: ".cache/agent-sync/save-grok.lock",
+      script: ".config/grok/hooks/save-config.sh",
+      files: [join(grok, "config.toml"), join(grok, "pager.toml")],
+    },
+    {
+      lock: ".cache/agent-sync/save-codex.lock",
+      script: ".config/codex/hooks/save-config.sh",
+      files: [join(codex, "config.toml")],
+    },
+  ]
+}
+
+// watchFile polls, so an atomic rename (opencode's cli.json) is still seen.
+// each target saves once on start to pick up edits made while the service was
+// down; failures stay silent, as a save is a background chore.
+// shortcut: a change while a save holds its lock waits for the next change or
+// service start; upgrade to a queued save if settings change faster than a run
+export function watchSaves(
+  run = detached,
+  home = homedir(),
+  env: Record<string, string | undefined> = process.env,
+  interval = 1000,
+) {
+  const stops: (() => void)[] = []
+  for (const target of saveTargets(home, env)) {
+    const script = join(home, target.script)
+    if (!existsSync(script)) continue
+    const lock = join(home, target.lock)
+    const save = () => {
+      try {
+        run(lock, [script])
+      } catch {}
+    }
+    for (const file of target.files) {
+      try {
+        const listener = (curr: { mtimeMs: number; size: number }, prev: { mtimeMs: number; size: number }) => {
+          if (!curr || !prev) return
+          if (curr.mtimeMs !== prev.mtimeMs || curr.size !== prev.size) save()
+        }
+        const watcher = watchFile(file, { interval }, listener)
+        watcher.unref?.()
+        stops.push(() => {
+          try {
+            unwatchFile(file, listener)
+          } catch {}
+        })
+      } catch {}
+    }
+    save()
+  }
+  return () => {
+    for (const stop of stops) stop()
+  }
+}
+
 export default Plugin.define({
   id: "agent-sync",
-  async setup(ctx) {
+  async setup(ctx, watch = watchSaves) {
+    try {
+      watch()
+    } catch {}
     const start = chores()
     const notice = notices()
     await ctx.session.hook("prompt", (event) => {

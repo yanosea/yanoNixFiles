@@ -184,6 +184,7 @@ describe("agent-sync", () => {
 
   test("the opencode sync script is the last of the scripts", () => {
     expect(plugin.SCRIPTS.at(-1)).toBe(".config/opencode/scripts/sync-plugins.sh")
+    expect(plugin.SCRIPTS).not.toContain(".gemini/config/scripts/save-settings.sh")
     expect(plugin.OPENCODE_NOTICE).toBe(".cache/opencode-plugin-sync/notice.txt")
   })
 
@@ -212,12 +213,67 @@ describe("agent-sync", () => {
 
   test("registers the prompt and context hooks; context gets the notice", async () => {
     const hooks: Record<string, Function> = {}
-    await plugin.default.setup({ session: { hook: async (name: string, callback: Function) => { hooks[name] = callback } } })
+    let watched = 0
+    await plugin.default.setup(
+      { session: { hook: async (name: string, callback: Function) => { hooks[name] = callback } } },
+      () => {
+        watched++
+        return () => {}
+      },
+    )
+    expect(watched).toBe(1)
     expect(plugin.default.id).toBe("agent-sync")
     expect(Object.keys(hooks)).toEqual(["prompt", "context"])
     const event = { system: [] as any[] }
     hooks.context(event)
     expect(Array.isArray(event.system)).toBe(true)
+  })
+
+  test("watches each save target at startup and on change until stopped", async () => {
+    const root = mkdtempSync(join(dir, "saves-"))
+    const saveHome = join(root, "home")
+    const scripts = [
+      ".config/opencode/scripts/save-cli.sh",
+      ".config/opencode/scripts/save-quota-settings.sh",
+      ".gemini/config/scripts/save-settings.sh",
+      ".config/grok/hooks/save-config.sh",
+      ".config/codex/hooks/save-config.sh",
+    ]
+    for (const script of scripts) {
+      mkdirSync(join(saveHome, script, ".."), { recursive: true })
+      writeFileSync(join(saveHome, script), "")
+    }
+    const cli = join(saveHome, ".config/opencode/cli.json")
+    for (const file of [
+      cli,
+      join(saveHome, ".config/opencode/opencode-quota/settings.jsonc"),
+      join(saveHome, ".gemini/antigravity-cli/settings.json"),
+      join(saveHome, ".config/grok/config.toml"),
+      join(saveHome, ".config/grok/pager.toml"),
+      join(saveHome, ".config/codex/config.toml"),
+    ]) {
+      mkdirSync(join(file, ".."), { recursive: true })
+      writeFileSync(file, "{}\n")
+    }
+    const runs: [string, string[]][] = []
+    const stop = plugin.watchSaves((lock: string, paths: string[]) => runs.push([lock, paths]), saveHome, {}, 20)
+    expect(runs.map(([lock]) => lock)).toEqual([
+      join(saveHome, ".cache/agent-sync/save-cli.lock"),
+      join(saveHome, ".cache/agent-sync/save-quota-settings.lock"),
+      join(saveHome, ".cache/agent-sync/save-antigravity.lock"),
+      join(saveHome, ".cache/agent-sync/save-grok.lock"),
+      join(saveHome, ".cache/agent-sync/save-codex.lock"),
+    ])
+    expect(runs.map(([, paths]) => paths[0])).toEqual(scripts.map((script) => join(saveHome, script)))
+    const before = runs.length
+    writeFileSync(cli, '{"theme":{"name":"everforest"}}\n')
+    expect(await waitFor(() => runs.length > before)).toBe(true)
+    expect(runs.at(-1)![1]).toEqual([join(saveHome, ".config/opencode/scripts/save-cli.sh")])
+    stop()
+    const stopped = runs.length
+    writeFileSync(cli, '{"theme":{"name":"everforest"},"animations":true}\n')
+    await Bun.sleep(100)
+    expect(runs.length).toBe(stopped)
   })
 })
 
@@ -387,5 +443,134 @@ describe("opencode sync script", () => {
     elapse(box)
     await sync(box)
     expect(read(box.noticePath)!).toContain("plugin lima (90 stars)")
+  })
+})
+
+describe("save-cli script", () => {
+  const scriptPath = join(import.meta.dir, "../../../opencode/scripts/save-cli.sh")
+  const saveBin = join(dir, "save-bin")
+  if (!existsSync(saveBin)) {
+    mkdirSync(saveBin)
+    for (const tool of ["cp", "jq", "mv"]) {
+      const real = Bun.which(tool)
+      if (real) symlinkSync(real, join(saveBin, tool))
+    }
+    writeFileSync(join(saveBin, "ghq"), `#!/bin/sh\necho "$FAKE_GHQ_ROOT"\n`, { mode: 0o755 })
+  }
+
+  function saveBox() {
+    const root = mkdtempSync(join(dir, "save-"))
+    const ghqRoot = join(root, "ghq")
+    const live = join(root, ".config/opencode/cli.json")
+    const dest = join(ghqRoot, "github.com/yanosea/yanoNixFiles/configs/opencode/cli.json")
+    for (const file of [live, dest]) {
+      mkdirSync(join(file, ".."), { recursive: true })
+    }
+    const age = (seconds: number) => new Date(Date.now() - seconds * 1000)
+    const setAge = (file: string, seconds: number) => utimesSync(file, age(seconds), age(seconds))
+    const run = async () =>
+      Bun.spawn([bash, scriptPath], {
+        env: { HOME: root, XDG_CONFIG_HOME: join(root, ".config"), PATH: saveBin, FAKE_GHQ_ROOT: ghqRoot },
+        stdout: "ignore",
+        stderr: "ignore",
+      }).exited
+    return { live, dest, setAge, run }
+  }
+
+  test("a change to the live file is written back to the repo", async () => {
+    const box = saveBox()
+    writeFileSync(box.dest, '{\n  "$schema": "https://opencode.ai/v2/cli.json",\n  "theme": {\n    "name": "everforest"\n  }\n}\n')
+    writeFileSync(box.live, '{"$schema":"https://opencode.ai/v2/cli.json","theme":{"name":"everforest"},"animations":true}\n')
+    box.setAge(box.dest, 60)
+    box.setAge(box.live, 10)
+    expect(await box.run()).toBe(0)
+    expect(JSON.parse(read(box.dest)!)).toEqual(JSON.parse(read(box.live)!))
+  })
+
+  test("the same value in a different layout does not rewrite the repo", async () => {
+    const box = saveBox()
+    const dest = '{\n  "$schema": "https://opencode.ai/v2/cli.json",\n  "theme": {\n    "name": "everforest"\n  }\n}\n'
+    writeFileSync(box.dest, dest)
+    writeFileSync(box.live, '{"theme":{"name":"everforest"},"$schema":"https://opencode.ai/v2/cli.json"}\n')
+    box.setAge(box.dest, 60)
+    box.setAge(box.live, 10)
+    expect(await box.run()).toBe(0)
+    expect(read(box.dest)).toBe(dest)
+  })
+
+  test("an unapplied repo edit is not overwritten by the older live file", async () => {
+    const box = saveBox()
+    const dest = '{\n  "theme": {\n    "name": "everforest"\n  }\n}\n'
+    writeFileSync(box.dest, dest)
+    writeFileSync(box.live, '{"theme":{"name":"tokyonight"}}\n')
+    box.setAge(box.dest, 10)
+    box.setAge(box.live, 60)
+    expect(await box.run()).toBe(0)
+    expect(read(box.dest)).toBe(dest)
+  })
+})
+
+describe("save-quota-settings script", () => {
+  const scriptPath = join(import.meta.dir, "../../../opencode/scripts/save-quota-settings.sh")
+  const saveBin = join(dir, "save-quota-bin")
+  if (!existsSync(saveBin)) {
+    mkdirSync(saveBin)
+    for (const tool of ["cmp", "cp", "mv"]) {
+      const real = Bun.which(tool)
+      if (real) symlinkSync(real, join(saveBin, tool))
+    }
+    writeFileSync(join(saveBin, "ghq"), `#!/bin/sh\necho "$FAKE_GHQ_ROOT"\n`, { mode: 0o755 })
+  }
+
+  function saveBox() {
+    const root = mkdtempSync(join(dir, "save-quota-"))
+    const ghqRoot = join(root, "ghq")
+    const live = join(root, ".config/opencode/opencode-quota/settings.jsonc")
+    const dest = join(ghqRoot, "github.com/yanosea/yanoNixFiles/configs/opencode/opencode-quota/settings.jsonc")
+    for (const file of [live, dest]) {
+      mkdirSync(join(file, ".."), { recursive: true })
+    }
+    const age = (seconds: number) => new Date(Date.now() - seconds * 1000)
+    const setAge = (file: string, seconds: number) => utimesSync(file, age(seconds), age(seconds))
+    const run = async () =>
+      Bun.spawn([bash, scriptPath], {
+        env: { HOME: root, XDG_CONFIG_HOME: join(root, ".config"), PATH: saveBin, FAKE_GHQ_ROOT: ghqRoot },
+        stdout: "ignore",
+        stderr: "ignore",
+      }).exited
+    return { live, dest, setAge, run }
+  }
+
+  test("a change to the live file is written back with its comments", async () => {
+    const box = saveBox()
+    writeFileSync(box.dest, '// old\n{\n  "toast": {\n    "show": false\n  }\n}\n')
+    const next = '// next\n{\n  "toast": {\n    "show": true\n  }\n}\n'
+    writeFileSync(box.live, next)
+    box.setAge(box.dest, 60)
+    box.setAge(box.live, 10)
+    expect(await box.run()).toBe(0)
+    expect(read(box.dest)).toBe(next)
+  })
+
+  test("the same content does not rewrite the repo", async () => {
+    const box = saveBox()
+    const text = '// same\n{\n  "toast": {\n    "show": false\n  }\n}\n'
+    writeFileSync(box.dest, text)
+    writeFileSync(box.live, text)
+    box.setAge(box.dest, 60)
+    box.setAge(box.live, 10)
+    expect(await box.run()).toBe(0)
+    expect(read(box.dest)).toBe(text)
+  })
+
+  test("an unapplied repo edit is not overwritten by the older live file", async () => {
+    const box = saveBox()
+    const dest = '// repo\n{\n  "toast": {\n    "show": false\n  }\n}\n'
+    writeFileSync(box.dest, dest)
+    writeFileSync(box.live, '// live\n{\n  "toast": {\n    "show": true\n  }\n}\n')
+    box.setAge(box.dest, 10)
+    box.setAge(box.live, 60)
+    expect(await box.run()).toBe(0)
+    expect(read(box.dest)).toBe(dest)
   })
 })

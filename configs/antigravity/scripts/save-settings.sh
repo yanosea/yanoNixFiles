@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # save-settings.sh - write agy's settings.json back into the repo, minus the
-# machine-local trustedWorkspaces. Run from the opencode agent-sync plugin:
+# machine-local trustedWorkspaces. Run from the opencode agent-sync watcher:
 # agy has no session-end event.
 
 set -uo pipefail
@@ -20,4 +20,5 @@ new=$(jq 'del(.trustedWorkspaces)' "$LIVE" 2>/dev/null) || exit 0
 # compared by value: the repo copy is laid out by the formatter
 [ "$(echo "$new" | jq -S .)" = "$(jq -S . "$DEST" 2>/dev/null)" ] && exit 0
 
-echo "$new" >"$DEST"
+tmp="$DEST.tmp"
+printf '%s\n' "$new" >"$tmp" && mv "$tmp" "$DEST"

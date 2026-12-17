@@ -1,0 +1,64 @@
+// OpenCode Quota settings (v6). activation copies this file to
+// ~/.config/opencode/opencode-quota/settings.jsonc; the plugin saves it with
+// a rename and the agent-sync watcher writes it back here.
+{
+  "version": 6,
+  "sidebar": {
+    "show": false,
+    "hidden": []
+  },
+  "collapsed": {
+    "hidden": [],
+    "window": {
+      "opencode-go": "five_hour"
+    },
+    "runsOut": true
+  },
+  "statusLine": {
+    "show": false,
+    "withSidebar": false,
+    "hidden": [],
+    "home": false
+  },
+  "toast": {
+    "show": false,
+    "hidden": [],
+    "afterReply": "off",
+    "afterQuestion": false,
+    "afterCompaction": false,
+    "whenAllFail": false,
+    "resetNotice": "off"
+  },
+  "words": {
+    "detail": "detailed"
+  },
+  "providers": {
+    "off": [
+      "anthropic",
+      "copilot",
+      "openai",
+      "anthropic-api",
+      "openrouter",
+      "cursor",
+      "commandcode",
+      "alibaba-coding-plan",
+      "alibaba-token-plan",
+      "google-gemini-cli",
+      "google-agy",
+      "zai",
+      "zhipu",
+      "minimax-coding-plan",
+      "minimax-china-coding-plan",
+      "kimi-code-plan-global",
+      "kimi-code-plan-cn",
+      "deepseek",
+      "xai",
+      "xiaomi",
+      "ollama-cloud",
+      "custom"
+    ]
+  },
+  "system": {
+    "exportFile": true
+  }
+}
