@@ -41,6 +41,8 @@ claim_delivery = _loop_module.claim_delivery
 finish_delivery = _loop_module.finish_delivery
 
 
+LOCK_RESERVE = 10
+
 DEFAULT_POLICY = {
     "deny": {
         "git_reset_hard": True,
@@ -727,6 +729,11 @@ def state_location(workspace, harness, session, state_dir):
     return Path(base).expanduser() / hashlib.sha256(identity).hexdigest()
 
 
+def lock_deadline(deadline):
+    """Leave reserve for the work after the lock wait."""
+    return max(time.monotonic(), deadline - LOCK_RESERVE)
+
+
 @contextlib.contextmanager
 def locked_state(location, deadline):
     location.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -937,7 +944,7 @@ def stop_result(event, state, issues, pending):
 def validate_correction(event, key, state_dir=None):
     """Read-only: the granted correction still belongs to the current turn."""
     workspace = Path(event["workspace"]).expanduser().resolve()
-    deadline = time.monotonic() + 2
+    deadline = time.monotonic() + LOCK_RESERVE
     root, _ = repository(workspace, deadline)
     location = state_location(
         root or workspace, event["harness"], event["session_id"], state_dir
@@ -1042,9 +1049,7 @@ def handle_event(event, policy=None, state_dir=None):
                         event.get("session_id", ""),
                         state_dir,
                     )
-                    with locked_state(
-                        location, min(deadline, time.monotonic() + 2)
-                    ) as basic:
+                    with locked_state(location, lock_deadline(deadline)) as basic:
                         basic.setdefault("baseline", [])
                         loop_event["common_issues"] = new_issues(
                             current["issues"], basic["baseline"]
@@ -1071,9 +1076,7 @@ def handle_event(event, policy=None, state_dir=None):
                 location = state_location(
                     root or workspace, harness, session, state_dir
                 )
-                with locked_state(
-                    location, min(deadline, time.monotonic() + 2)
-                ) as state:
+                with locked_state(location, lock_deadline(deadline)) as state:
                     if identity is not None:
                         key = (
                             str(event["turn_id"])
@@ -1113,10 +1116,7 @@ def handle_event(event, policy=None, state_dir=None):
             value = result()
         else:
             location = state_location(root or workspace, harness, session, state_dir)
-            lock_deadline = (
-                min(deadline, time.monotonic() + 2) if kind == "pre" else deadline
-            )
-            with locked_state(location, lock_deadline) as state:
+            with locked_state(location, lock_deadline(deadline)) as state:
                 try:
                     value = audit(event, policy, state, root, deadline)
                 except (HookError, OSError) as exc:
