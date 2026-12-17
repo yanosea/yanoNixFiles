@@ -23,7 +23,6 @@
       "anomalyco/tap/hex"
       "antigravity"
       "appcleaner"
-      "arc"
       "bitwarden"
       "bitwig-studio"
       "blackhole-16ch"
