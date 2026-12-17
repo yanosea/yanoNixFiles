@@ -1,9 +1,5 @@
 # Codex CLI config with shared agent hooks
 #
-# The new first-line marker prevents the previously deployed SessionEnd saver
-# from replacing this unapplied migration with its old live configuration.
-# Normal saving resumes once activation deploys this same marker.
-#
 # Deployed by a copy in configs/default.nix, not a store symlink: codex appends
 # its own state here ([hooks.state] hook-trust hashes, [projects.*] trust_level)
 # and those writes fail against a read-only store path. Activation merges the
@@ -77,14 +73,6 @@ screen_reader_detection_done = true
 # configs/default.nix appends a [marketplaces.<name>] table for each, the
 # one `codex plugin marketplace add` would record
 # and the [mcp_servers.<name>] tables come from configs/agents/mcp-servers.conf
-
-[[hooks.SessionEnd]]
-
-[[hooks.SessionEnd.hooks]]
-type = "command"
-command = "bash ~/.config/codex/hooks/save-config.sh"
-# SessionEnd is capped at 3s; anything larger is clamped with a warning
-timeout = 3
 
 [[hooks.SessionEnd]]
 

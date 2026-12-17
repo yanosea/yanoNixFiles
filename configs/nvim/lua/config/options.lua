@@ -59,7 +59,7 @@ vim.opt.syntax = "enable"
 -- enable system clipboard
 vim.opt.clipboard:append("unnamedplus")
 -- disable line move with h and l
-vim.opt.whichwrap = vim.opt.whichwrap - "h" - "l"
+vim.opt.whichwrap:remove({ "h", "l" })
 -- display
 vim.opt.cmdheight = 0 -- hide command line (bottom of the screen) because of using noice.nvim
 vim.opt.display = "lastline" -- show last line of the screen

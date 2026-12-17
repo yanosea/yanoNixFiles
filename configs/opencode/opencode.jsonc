@@ -18,7 +18,7 @@
     "openrouter": {
       "models": {
         "deepseek/deepseek-v4.1-flash-1214": {
-          "body": { "provider": { "only": ["tenstorrent"] } }
+          "body": { "provider": { "only": ["pareto-inference"] } }
         },
         "z-ai/glm-5.3-flash": {
           "body": { "provider": { "only": ["fireworks"] }, "service_tier": "flex" }
@@ -71,8 +71,7 @@
     { "action": "webfetch", "resource": "*", "effect": "allow" },
     { "action": "websearch", "resource": "*", "effect": "allow" }
   ],
-  // the built-in websearch tool on our own Tavily key; unset, the console
-  // workspace default is Hosted Web Search, billed by opencode per search
+  // the built-in websearch tool on our own Tavily key
   "websearch": { "provider": "tavily" },
   // ambient instruction files, joined into every session with AGENTS.md; the
   // leading ~ expands to the host home, so the path is valid on every host

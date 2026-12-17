@@ -19,9 +19,10 @@ let
   # cannot take the port back while that stray lives, so KeepAlive would retry
   # forever. kill it first. this lives in a file, not an -lc argument, so the
   # pattern stays out of argv and pkill cannot match the shell running it
+  # wait up to 90s for colima so the terraform MCP starts after docker is up
   service = pkgs.writeShellScript "opencode-service" ''
     /usr/bin/pkill -f '[s]erve --service' 2>/dev/null || true
-    exec ${pkgs.zsh}/bin/zsh -lc '/bin/wait4path "$XDG_DATA_HOME/sops/OPENROUTER_PREMIUM_API_KEY" && export FIRECRAWL_API_KEY="$(cat "$XDG_DATA_HOME/sops/FIRECRAWL_API_KEY" 2>/dev/null)" OPENROUTER_API_KEY="$(cat "$XDG_DATA_HOME/sops/OPENROUTER_API_KEY" 2>/dev/null)" OPENROUTER_PREMIUM_API_KEY="$(cat "$XDG_DATA_HOME/sops/OPENROUTER_PREMIUM_API_KEY" 2>/dev/null)" TAVILY_API_KEY="$(cat "$XDG_DATA_HOME/sops/TAVILY_API_KEY" 2>/dev/null)"; exec ${pkgs.opencode}/bin/opencode serve --service'
+    exec ${pkgs.zsh}/bin/zsh -lc '/bin/wait4path "$XDG_DATA_HOME/sops/OPENROUTER_PREMIUM_API_KEY" && export FIRECRAWL_API_KEY="$(cat "$XDG_DATA_HOME/sops/FIRECRAWL_API_KEY" 2>/dev/null)" OPENROUTER_API_KEY="$(cat "$XDG_DATA_HOME/sops/OPENROUTER_API_KEY" 2>/dev/null)" OPENROUTER_PREMIUM_API_KEY="$(cat "$XDG_DATA_HOME/sops/OPENROUTER_PREMIUM_API_KEY" 2>/dev/null)" TAVILY_API_KEY="$(cat "$XDG_DATA_HOME/sops/TAVILY_API_KEY" 2>/dev/null)"; for i in {1..90}; do docker info >/dev/null 2>&1 && break; sleep 1; done; exec ${pkgs.opencode}/bin/opencode serve --service'
   '';
 in
 {

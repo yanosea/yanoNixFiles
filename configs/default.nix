@@ -72,7 +72,13 @@ let
         root = ./opencode;
         fileset = lib.fileset.difference ./opencode (
           lib.fileset.unions (
-            map (name: ./opencode/plugins + "/${name}") (opencodePluginDirs ++ opencodeHiddenPluginDirs)
+            [
+              # the tui rewrites cli.json; activation copies it instead
+              ./opencode/cli.json
+              # opencode-quota rewrites settings.jsonc; activation copies it too
+              ./opencode/opencode-quota/settings.jsonc
+            ]
+            ++ map (name: ./opencode/plugins + "/${name}") (opencodePluginDirs ++ opencodeHiddenPluginDirs)
           )
         );
       };
@@ -361,8 +367,8 @@ let
   }
   # grok reads skills from GROK_HOME/skills
   // sharedSkillLinks "grok" "grok/skills";
-  # opencode user rules (the rest of configs/opencode is deployed by the generic loop,
-  # since opencode never rewrites its config)
+  # opencode user rules (the rest of configs/opencode is deployed by the generic loop;
+  # cli.json and opencode-quota/settings.jsonc are copied by activation since they are rewritten)
   opencodeConfigEntries =
     lib.listToAttrs (
       map (name: {
@@ -398,6 +404,10 @@ let
               ];
               cwd = config.home.homeDirectory;
               pool = true;
+            };
+            # serena speaks 2026-07-28; pin it so the discover probe is skipped
+            serena = mcpServers.serena // {
+              protocol = "2026-07-28";
             };
           };
         };
@@ -798,6 +808,23 @@ in
           $DRY_RUN_CMD cat ${./grok/pager.toml} >"$configDir/pager.toml"
         ''
       );
+      # copied rather than symlinked: the tui rewrites cli.json with an atomic
+      # rename, which replaces a store symlink with a real file; the agent-sync
+      # watcher saves the live copy back into the repo
+      copyOpencodeCli = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+        cli="''${XDG_CONFIG_HOME:-$HOME/.config}/opencode/cli.json"
+        $DRY_RUN_CMD mkdir -p "$(dirname "$cli")"
+        $DRY_RUN_CMD rm -f "$cli"
+        $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -m 600 ${./opencode/cli.json} "$cli"
+      '';
+      # copied for the same reason: opencode-quota saves settings.jsonc with a
+      # rename, and the agent-sync watcher writes the live copy back into the repo
+      copyOpencodeQuotaSettings = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+        quota="''${XDG_CONFIG_HOME:-$HOME/.config}/opencode/opencode-quota/settings.jsonc"
+        $DRY_RUN_CMD mkdir -p "$(dirname "$quota")"
+        $DRY_RUN_CMD rm -f "$quota" "$(dirname "$quota")/quota-toast.jsonc"
+        $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -m 600 ${./opencode/opencode-quota/settings.jsonc} "$quota"
+      '';
       # vim.loader keys its bytecode cache on size and mtime, and every store
       # file has mtime 1, so an edit of the same size would load the old code
       clearNvimLoaderCache = lib.hm.dag.entryAfter [ "linkGeneration" ] ''

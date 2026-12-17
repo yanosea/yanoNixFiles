@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # save-config.sh - write the live config.toml and pager.toml back into the repo
-# (SessionEnd).
+# (agent-sync watcher).
 # grok rewrites the file in its own format, so it is filtered by key: the
 # config.local.toml keys and the state tables ([plugins], [privacy]) are dropped.
 
@@ -65,8 +65,10 @@ with open(dest_path, encoding='utf-8') as f:
     if f.read() == new:
         sys.exit(0)
 
-with open(dest_path, 'w', encoding='utf-8') as f:
+tmp_path = dest_path + '.tmp'
+with open(tmp_path, 'w', encoding='utf-8') as f:
     f.write(new)
+os.replace(tmp_path, dest_path)
 print(f'saved config.toml to {dest_path}', file=sys.stderr)
 PYEOF
 

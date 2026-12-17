@@ -10,12 +10,17 @@
     "markdown": "rendered",
     "verbosity": "high",
     "new_location": "launch",
-    "permissions": "autoaccept"
+    "permissions": "autoaccept",
+    "sidebar": "auto",
+    "submit_scroll": "bottom",
+    "thinking": "hide",
+    "grouping": "auto",
+    "image_preview": true
   },
   "tabs": {
     "mode": "on",
     "scope": "global",
-    "layout": "horizontal",
+    "layout": "vertical",
     "indicators": "status"
   },
   "diffs": {
@@ -35,12 +40,16 @@
     "acceleration": true
   },
   "terminal": {
-    "copy": "select"
+    "copy": "select",
+    "title": true
   },
   "keybinds": {
     "session.first": "ctrl+g,alt+home,ctrl+home",
     "session.last": "ctrl+alt+g,ctrl+end",
     "input.line.home": "ctrl+a,home",
     "input.line.end": "ctrl+e,end"
+  },
+  "debug": {
+    "devtools": false
   }
 }

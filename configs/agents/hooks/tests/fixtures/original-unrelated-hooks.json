@@ -50,13 +50,7 @@
         "timeout": 10
       }
     ],
-    "SessionEnd": [
-      {
-        "type": "command",
-        "command": "bash ~/.config/codex/hooks/save-config.sh",
-        "timeout": 3
-      }
-    ]
+    "SessionEnd": []
   },
   "grok": {
     "SessionStart": [
@@ -73,12 +67,6 @@
         "timeout": 10
       }
     ],
-    "SessionEnd": [
-      {
-        "type": "command",
-        "command": "bash ~/.config/grok/hooks/save-config.sh",
-        "timeout": 10
-      }
-    ]
+    "SessionEnd": []
   }
 }

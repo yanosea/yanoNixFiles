@@ -5,6 +5,8 @@ import json
 import os
 import subprocess
 import tempfile
+import threading
+import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -623,6 +625,134 @@ class CommonHookTests(unittest.TestCase):
         )
         self.assertEqual(result["action"], "continue")
         self.assertIn("timeout", result["message"].lower())
+
+    def test_pre_waits_past_two_seconds_for_session_audit_lock(self):
+        location = self.core.state_location(
+            self.root.resolve(), "test", "one", self.state
+        )
+        ready = threading.Event()
+
+        def hold():
+            with self.core.locked_state(location, time.monotonic() + 10):
+                ready.set()
+                time.sleep(2.3)
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(hold)
+            self.assertTrue(ready.wait(5))
+            result = self.event("pre", tool_name="Read", paths=["tracked.txt"])
+            future.result()
+        self.assertEqual(result["action"], "allow")
+
+    def test_parallel_pre_and_post_hooks_share_session_lock(self):
+        self.event("start")
+        location = self.core.state_location(
+            self.root.resolve(), "test", "one", self.state
+        )
+        ready = threading.Event()
+        release = threading.Event()
+
+        def hold():
+            with self.core.locked_state(location, time.monotonic() + 10):
+                ready.set()
+                release.wait(5)
+
+        def run(index):
+            kind = "pre" if index % 2 == 0 else "post"
+            return self.event(
+                kind,
+                tool_name="Read",
+                paths=["tracked.txt"],
+                command="",
+            )
+
+        with ThreadPoolExecutor(max_workers=9) as pool:
+            holder = pool.submit(hold)
+            self.assertTrue(ready.wait(5))
+            futures = [pool.submit(run, index) for index in range(8)]
+            time.sleep(2.3)
+            release.set()
+            results = [future.result() for future in futures]
+            holder.result()
+        for result in results:
+            text = str(result)
+            self.assertNotIn("Timeout waiting for session audit lock", text)
+            self.assertNotIn("Hook could not finish", text)
+            self.assertNotEqual(result["action"], "deny")
+
+    def test_lock_wait_stops_immediately_when_timeout_is_within_reserve(self):
+        location = self.core.state_location(
+            self.root.resolve(), "test", "one", self.state
+        )
+        ready = threading.Event()
+        release = threading.Event()
+
+        def hold():
+            with self.core.locked_state(location, time.monotonic() + 10):
+                ready.set()
+                release.wait(5)
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(hold)
+            self.assertTrue(ready.wait(5))
+            started = time.monotonic()
+            result = self.core.handle_event(
+                {
+                    "kind": "pre",
+                    "harness": "test",
+                    "workspace": str(self.root),
+                    "session_id": "one",
+                    "turn_id": "turn-one",
+                    "tool_name": "Read",
+                    "paths": ["tracked.txt"],
+                },
+                {"overall_timeout": 0.5},
+                self.state,
+            )
+            elapsed = time.monotonic() - started
+            release.set()
+            future.result()
+        self.assertLess(elapsed, 1.5)
+        self.assertEqual(result["action"], "deny")
+        self.assertIn("Timeout waiting for session audit lock", result["message"])
+
+    def test_lock_wait_reserves_time_for_audit(self):
+        location = self.core.state_location(
+            self.root.resolve(), "test", "one", self.state
+        )
+        ready = threading.Event()
+        release = threading.Event()
+
+        def hold():
+            with self.core.locked_state(location, time.monotonic() + 10):
+                ready.set()
+                release.wait(5)
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(hold)
+            self.assertTrue(ready.wait(5))
+            started = time.monotonic()
+            with mock.patch.object(self.core, "LOCK_RESERVE", 1.0):
+                result = self.core.handle_event(
+                    {
+                        "kind": "pre",
+                        "harness": "test",
+                        "workspace": str(self.root),
+                        "session_id": "one",
+                        "turn_id": "turn-one",
+                        "tool_name": "Read",
+                        "paths": ["tracked.txt"],
+                    },
+                    {"overall_timeout": 2.0},
+                    self.state,
+                )
+            elapsed = time.monotonic() - started
+            release.set()
+            future.result()
+        self.assertGreaterEqual(elapsed, 0.7)
+        self.assertLess(elapsed, 1.5)
+        self.assertEqual(result["action"], "deny")
+        self.assertIn("Timeout waiting for session audit lock", result["message"])
 
 
 if __name__ == "__main__":

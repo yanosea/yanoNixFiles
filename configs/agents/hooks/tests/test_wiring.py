@@ -199,6 +199,7 @@ class WiringTests(unittest.TestCase):
                 local_text = 'private_api_token = "SECRET-DO-NOT-EXPORT"\n'
                 machine = (
                     '\n[hooks.state]\ntrusted_hooks = ["MACHINE-TRUST"]\n[projects."/private"]\ntrust_level = "untrusted"\n'
+                    '\n[marketplaces.private]\nsource_type = "git"\nsource = "https://example.invalid/private.git"\n'
                     if harness == "codex"
                     else '\n[plugins]\nprivate = "MACHINE-TRUST"\n[privacy]\nprivate = true\n'
                 )
