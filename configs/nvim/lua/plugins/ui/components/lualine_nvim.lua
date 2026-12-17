@@ -391,9 +391,9 @@ return {
 						components.branch,
 					},
 					lualine_c = {
+						components.meltype,
 						components.filename,
 						components.encoding,
-						components.meltype,
 						components.diff,
 						components.python_env,
 					},
@@ -415,9 +415,9 @@ return {
 						components.branch,
 					},
 					lualine_c = {
+						components.meltype,
 						components.filename,
 						components.encoding,
-						components.meltype,
 						components.diff,
 						components.python_env,
 					},
