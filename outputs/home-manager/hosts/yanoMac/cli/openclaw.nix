@@ -394,8 +394,11 @@ let
       export OPENCLAW_STATE_DIR="$state"
     fi
     if [ -z "''${OPENCLAW_GATEWAY_TOKEN:-}" ] && [ -r "$state/secrets/OPENCLAW_GATEWAY_TOKEN" ]; then
-      OPENCLAW_GATEWAY_TOKEN="$(${pkgs.coreutils}/bin/cat "$state/secrets/OPENCLAW_GATEWAY_TOKEN")"
-      export OPENCLAW_GATEWAY_TOKEN
+      token="$(${pkgs.coreutils}/bin/cat "$state/secrets/OPENCLAW_GATEWAY_TOKEN")"
+      if [ -n "$token" ]; then
+        OPENCLAW_GATEWAY_TOKEN="$token"
+        export OPENCLAW_GATEWAY_TOKEN
+      fi
     fi
     exec "${openclawPackage}/bin/openclaw" "$@"
   '';
