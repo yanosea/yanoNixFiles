@@ -61,7 +61,7 @@ _: {
             app = "/Applications/Sonic Pi.app";
           }
           {
-            app = "/System/Applications/Utilities/Screen Sharing.app";
+            app = "/Applications/RustDesk.app";
           }
           {
             app = "/System/Applications/System Settings.app";
