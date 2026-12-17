@@ -383,6 +383,22 @@ let
         openclaw-app = null;
         openclaw-gateway = gateway;
       };
+  # 2026.12.12 makes the cli authenticate before it opens the gateway
+  # websocket. the interactive shell exports the token from credentials.zsh
+  # and the zsh function points at the gateway state, but a non-interactive
+  # call (an agent's opencode session, a script) gets neither, so give the
+  # cli both the way that function does
+  openclawCli = pkgs.writeShellScriptBin "openclaw" ''
+    state="''${OPENCLAW_STATE_DIR:-${config.programs.openclaw.stateDir}}"
+    if [ -z "''${OPENCLAW_STATE_DIR:-}" ] && [ -d "$state" ]; then
+      export OPENCLAW_STATE_DIR="$state"
+    fi
+    if [ -z "''${OPENCLAW_GATEWAY_TOKEN:-}" ] && [ -r "$state/secrets/OPENCLAW_GATEWAY_TOKEN" ]; then
+      OPENCLAW_GATEWAY_TOKEN="$(${pkgs.coreutils}/bin/cat "$state/secrets/OPENCLAW_GATEWAY_TOKEN")"
+      export OPENCLAW_GATEWAY_TOKEN
+    fi
+    exec "${openclawPackage}/bin/openclaw" "$@"
+  '';
 in
 {
   imports = [
@@ -711,7 +727,7 @@ in
   programs = {
     openclaw = {
       enable = true;
-      package = openclawPackage;
+      package = openclawCli;
       # the mac app ships as a bundle of ~80k files, and upstream places it
       # through `home.file` with `recursive = true`, so every rebuild relinked
       # all of them one at a time — 99% of this generation's links and most of
