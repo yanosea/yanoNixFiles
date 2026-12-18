@@ -838,6 +838,13 @@ in
           entries = {
             main = {
               workspace = config.programs.openclaw.workspaceDir;
+              # main answers with voice without waiting for tts tags; the
+              # host-wide /tts prefs file is shared by every agent and would
+              # voice dev too, so keep the switch per agent here and leave
+              # dev on the global tagged mode
+              tts = {
+                auto = "always";
+              };
               tools = xaiConsoleTools;
               # requireAgentId keeps it from spawning copies of itself
               subagents = {
