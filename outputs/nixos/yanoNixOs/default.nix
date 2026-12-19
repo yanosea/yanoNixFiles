@@ -43,6 +43,7 @@
         canTouchEfiVariables = true;
       };
     };
+    resumeDevice = "/dev/disk/by-uuid/f05e0a45-44a0-41af-8eaf-7eb065a72a5b";
   };
   # environment
   environment = {
@@ -82,9 +83,50 @@
       };
     };
   };
+  # networking
+  networking = {
+    interfaces = {
+      enp0s31f6 = {
+        wakeOnLan = {
+          enable = true;
+        };
+      };
+    };
+  };
   # power management
   powerManagement = {
     cpuFreqGovernor = "performance";
+  };
+  # security
+  security = {
+    sudo = {
+      # mac mini powers yanoNixOs through ssh; the sudoers path is the stable
+      # symlink, since sudo does not resolve the last component when matching
+      extraRules = [
+        {
+          commands = [
+            {
+              command = "/run/current-system/sw/bin/systemctl hibernate";
+              options = [ "NOPASSWD" ];
+            }
+            {
+              command = "/run/current-system/sw/bin/systemctl poweroff";
+              options = [ "NOPASSWD" ];
+            }
+            {
+              command = "/run/current-system/sw/bin/systemctl reboot";
+              options = [ "NOPASSWD" ];
+            }
+            {
+              command = "/run/current-system/sw/bin/systemctl suspend";
+              options = [ "NOPASSWD" ];
+            }
+          ];
+          runAs = "root";
+          users = [ username ];
+        }
+      ];
+    };
   };
   # services
   services = {
