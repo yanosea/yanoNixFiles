@@ -1,0 +1,15 @@
+{
+  "id": "power-guard",
+  "name": "Power guard",
+  "description": "Asks for approval before an agent powers off, reboots, hibernates or suspends yanoNixOs.",
+  "activation": {
+    "onCapabilities": [
+      "hook"
+    ]
+  },
+  "configSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  }
+}

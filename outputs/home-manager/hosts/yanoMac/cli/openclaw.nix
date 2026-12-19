@@ -317,6 +317,50 @@ let
         checkinPrompt
       ]
     );
+  # the Linux desktop on the wired LAN. the gateway sees only runtimePackages,
+  # so the same command also goes to home.packages for the interactive shell
+  yanoNixOsAddress = "192.168.11.3";
+  yanoNixOsMac = "a8:a1:59:ac:10:fd";
+  yanoNixOsPower = pkgs.writeShellApplication {
+    name = "yano-nixos-power";
+    runtimeInputs = [
+      pkgs.openssh
+      pkgs.wakeonlan
+    ];
+    text = ''
+      if [ "$#" -ne 1 ]; then
+        echo "usage: yano-nixos-power on|off|reboot|hibernate|suspend" >&2
+        exit 2
+      fi
+      case "$1" in
+        on)
+          wakeonlan -i 192.168.11.255 ${yanoNixOsMac}
+          ;;
+        off|reboot|hibernate|suspend)
+          case "$1" in
+            off) action=poweroff ;;
+            *) action=$1 ;;
+          esac
+          status=0
+          ssh -o BatchMode=yes -o ConnectTimeout=5 \
+            ${username}@${yanoNixOsAddress} \
+            "sudo -n /run/current-system/sw/bin/systemctl $action" || status=$?
+          if [ "$status" -eq 0 ]; then
+            echo "$action requested for yanoNixOs"
+          elif [ "$status" -eq 255 ]; then
+            echo "SSH connection closed or failed (exit 255); if yanoNixOs was reachable, the $action request may still be in progress. Check the host before retrying." >&2
+            exit 255
+          else
+            exit "$status"
+          fi
+          ;;
+        *)
+          echo "usage: yano-nixos-power on|off|reboot|hibernate|suspend" >&2
+          exit 2
+          ;;
+      esac
+    '';
+  };
   # `imports` is resolved before the module system settles, so the `pkgs`
   # module argument cannot be used to build one. take a bare nixpkgs instead
   patchPkgs = inputs.nixpkgs.legacyPackages.${system};
@@ -716,6 +760,9 @@ in
         ''
       );
     };
+    packages = [
+      yanoNixOsPower
+    ];
   };
   # services
   services = {
@@ -795,6 +842,8 @@ in
         (pkgs.writeShellScriptBin "go-limits" ''
           exec ${pkgs.python3}/bin/python3 "$HOME/.agents/go-limits/go_limits.py" "$@"
         '')
+        # yano-nixos-power: wake, power and sleep the Linux desktop
+        yanoNixOsPower
       ];
       config = {
         agents = {
@@ -1038,6 +1087,7 @@ in
           load = {
             paths = [
               "${../../../../../configs/agents/hooks/bridges/openclaw}"
+              "${../../../../../configs/agents/hooks/bridges/openclaw-power-guard}"
               "${../../../../../configs/agents/hooks/bridges/openclaw-premium-guard}"
               # the external parallel plugin, for the key-free web search.
               # `programs.openclaw.runtimePlugins` refuses to sit beside the raw
@@ -1053,6 +1103,9 @@ in
               hooks = {
                 allowConversationAccess = true;
               };
+            };
+            "power-guard" = {
+              enabled = true;
             };
             "premium-guard" = {
               enabled = true;
@@ -1119,6 +1172,7 @@ in
           load = {
             extraDirs = [
               "${../../../../../configs/agents/skills}"
+              "${../skills}"
               "${inputs.yomiyasu}/skills"
             ];
           };
