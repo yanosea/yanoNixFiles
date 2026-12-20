@@ -9,7 +9,10 @@ let
   inherit (messages) colors;
   # sudo setup: prompt upfront and keep credential alive during long builds
   # (the blank line only follows an actual password prompt)
+  # on nixos, sudo is the setuid wrapper under /run/wrappers/bin; put it first
+  # so a shell that has /run/current-system/sw/bin earlier still finds it
   sudoSetup = ''
+    if [ -d /run/wrappers/bin ]; then export PATH="/run/wrappers/bin:$PATH"; fi
     if ! sudo -n true 2>/dev/null; then
       sudo -v
       ${messages.blank}
