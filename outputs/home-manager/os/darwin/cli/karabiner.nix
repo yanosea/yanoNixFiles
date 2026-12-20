@@ -1,5 +1,5 @@
 # karabiner compile module
-{ lib, ... }:
+{ lib, pkgs, ... }:
 {
   home = {
     activation = {
@@ -8,7 +8,9 @@
       # the edn symlink is updated to the new generation
       compileKarabinerConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
         if [ -x /opt/homebrew/bin/goku ]; then
-          $DRY_RUN_CMD /opt/homebrew/bin/goku
+          # goku reads ~/.config/karabiner.edn by default; the config lives under
+          # karabiner/ and activation has no SHELL, so pass both explicitly
+          $DRY_RUN_CMD SHELL="${pkgs.zsh}/bin/zsh" /opt/homebrew/bin/goku -c "$HOME/.config/karabiner/karabiner.edn"
         fi
       '';
     };
