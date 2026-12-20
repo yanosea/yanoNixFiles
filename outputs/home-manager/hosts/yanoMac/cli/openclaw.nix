@@ -907,6 +907,10 @@ in
             };
             dev = {
               workspace = devWorkspaceDir;
+              # dev replies stay text-only; never voice them
+              tts = {
+                auto = "off";
+              };
               tools = xaiConsoleTools;
               subagents = {
                 allowAgents = helperIds "dev";
