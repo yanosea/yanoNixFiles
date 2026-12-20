@@ -6,6 +6,7 @@
     ./fonts.nix
     ./networking.nix
     ./nix.nix
+    ./security.nix
     ./shell.nix
   ];
 }
