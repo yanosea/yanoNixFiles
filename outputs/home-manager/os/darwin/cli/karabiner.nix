@@ -10,7 +10,7 @@
         if [ -x /opt/homebrew/bin/goku ]; then
           # goku reads ~/.config/karabiner.edn by default; the config lives under
           # karabiner/ and activation has no SHELL, so pass both explicitly
-          $DRY_RUN_CMD env SHELL="${pkgs.zsh}/bin/zsh" /opt/homebrew/bin/goku -c "$HOME/.config/karabiner/karabiner.edn"
+          $DRY_RUN_CMD env SHELL="${pkgs.zsh}/bin/zsh" GOKU_EDN_CONFIG_FILE="$HOME/.config/karabiner/karabiner.edn" /opt/homebrew/bin/goku
         fi
       '';
     };
