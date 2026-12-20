@@ -3,7 +3,8 @@
   # security
   security = {
     sudo = {
-      wheelNeedsPassword = true;
+      # the update app and ssh agents run sudo non-interactively
+      wheelNeedsPassword = false;
     };
   };
 }
