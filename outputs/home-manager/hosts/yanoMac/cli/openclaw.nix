@@ -42,6 +42,26 @@ let
     };
   };
   launchdLabel = config.programs.openclaw.launchd.label;
+  stateDir = "${config.xdg.stateHome}/openclaw";
+  workspaceDir = "${config.home.homeDirectory}/ghq/github.com/${username}/openclaw/workspace";
+  profileBin = "${config.home.homeDirectory}/.nix-profile/bin";
+  runtimeDir = "${stateDir}/runtime";
+  runtimePlugins = {
+    openclaw = ../../../../../configs/agents/hooks/bridges/openclaw;
+    openclaw-power-guard = ../../../../../configs/agents/hooks/bridges/openclaw-power-guard;
+    openclaw-premium-guard = ../../../../../configs/agents/hooks/bridges/openclaw-premium-guard;
+    parallel = pkgs.openclawRuntimePlugins.parallel;
+  };
+  runtimeSkills = {
+    agents-skills = ../../../../../configs/agents/skills;
+    host-skills = ../skills;
+    yomiyasu-skills = "${inputs.yomiyasu}/skills";
+  };
+  copyRuntime = kind: name: src: ''
+    $DRY_RUN_CMD ${pkgs.coreutils}/bin/rm -rf "${runtimeDir}/${kind}/${name}"
+    $DRY_RUN_CMD ${pkgs.coreutils}/bin/cp -R ${lib.escapeShellArg (toString src)} "${runtimeDir}/${kind}/${name}"
+    $DRY_RUN_CMD ${pkgs.coreutils}/bin/chmod -R u+w "${runtimeDir}/${kind}/${name}"
+  '';
   # beside the main workspace in the same repository
   devWorkspaceDir = "${config.home.homeDirectory}/ghq/github.com/${username}/openclaw/workspace-dev";
   # the private details live in the workspace skills AGENTS.md names, so the
@@ -57,7 +77,7 @@ let
     workspace:
     lib.escapeShellArg (
       builtins.toJSON [
-        (lib.getExe openclawFeeds)
+        "${profileBin}/openclaw-feeds"
         "${workspace}/skills/feeds/config.json"
       ]
     );
@@ -192,7 +212,7 @@ let
     "OPENCLAW_DISCORD_USER_ID"
     "OPENCLAW_GATEWAY_TOKEN"
   ];
-  secretPath = key: "${config.programs.openclaw.stateDir}/secrets/${key}";
+  secretPath = key: "${stateDir}/secrets/${key}";
   # closes the daily threads (named yyyymmdd) older than today in the given
   # channels with the bot token. openclaw refuses Discord admin actions from
   # declared automations, so this runs as a plain command job instead.
@@ -252,7 +272,7 @@ let
     channel:
     lib.escapeShellArg (
       builtins.toJSON [
-        (lib.getExe closeDailyThreads)
+        "${profileBin}/openclaw-close-daily-threads"
         (secretPath "OPENCLAW_DISCORD_BOT_TOKEN")
         (secretPath channel)
       ]
@@ -267,10 +287,10 @@ let
         echo "usage: openclaw-wake-session <session key> <text>" >&2
         exit 2
       fi
-      export OPENCLAW_CONFIG_PATH="${config.programs.openclaw.stateDir}/openclaw.json"
-      export OPENCLAW_STATE_DIR="${config.programs.openclaw.stateDir}"
+      export OPENCLAW_CONFIG_PATH="${stateDir}/openclaw.json"
+      export OPENCLAW_STATE_DIR="${stateDir}"
       export OPENCLAW_NIX_MODE=1
-      ${lib.getExe config.programs.openclaw.package} system event --session-key "$1" --mode now --text "$2" </dev/null
+      ${lib.getExe openclawCli} system event --session-key "$1" --mode now --text "$2" </dev/null
     '';
   };
   # wakes an agent's main session for its check-in unless the workspace pauses
@@ -301,14 +321,14 @@ let
         # the pause is over (or unreadable); the hour runs as usual
         rm -f -- "$pause"
       fi
-      exec ${lib.getExe wakeSession} "$2" "$3"
+      exec "${profileBin}/openclaw-wake-session" "$2" "$3"
     '';
   };
   checkinGateArgv =
     workspace: sessionKey:
     lib.escapeShellArg (
       builtins.toJSON [
-        (lib.getExe checkinGate)
+        "${profileBin}/openclaw-checkin-gate"
         workspace
         sessionKey
         checkinPrompt
@@ -430,7 +450,7 @@ let
   # call (an agent's opencode session, a script) gets neither, so give the
   # cli both the way that function does
   openclawCli = pkgs.writeShellScriptBin "openclaw" ''
-    state="''${OPENCLAW_STATE_DIR:-${config.programs.openclaw.stateDir}}"
+    state="''${OPENCLAW_STATE_DIR:-${stateDir}}"
     if [ -z "''${OPENCLAW_STATE_DIR:-}" ] && [ -d "$state" ]; then
       export OPENCLAW_STATE_DIR="$state"
     fi
@@ -451,12 +471,19 @@ in
   # home
   home = {
     activation = {
+      # copy the plugin and skill sources out of the store so the runtime
+      # does not depend on store paths or NixMode's relaxed load checks
+      openclawRuntimeCopies = lib.hm.dag.entryBetween [ "openclawLaunchdRelink" ] [ "openclawDirs" ] ''
+        $DRY_RUN_CMD ${pkgs.coreutils}/bin/mkdir -p "${runtimeDir}/plugins" "${runtimeDir}/skills"
+        ${lib.concatStringsSep "\n" (lib.mapAttrsToList (copyRuntime "plugins") runtimePlugins)}
+        ${lib.concatStringsSep "\n" (lib.mapAttrsToList (copyRuntime "skills") runtimeSkills)}
+      '';
       # sops-nix can only place a symlink and `$include` rejects one that
       # resolves out of the config root, so decrypt this one straight in
       openclawGuilds =
         lib.hm.dag.entryBetween [ "openclawLaunchdRelink" ] [ "generateAgeKey" "openclawDirs" ]
           ''
-            dst="${config.programs.openclaw.stateDir}/guilds.json5"
+            dst="${stateDir}/guilds.json5"
             # a stale symlink here would redirect the write into the sops store
             $DRY_RUN_CMD ${pkgs.coreutils}/bin/rm -f "$dst"
             $DRY_RUN_CMD env SOPS_AGE_KEY_FILE="${config.xdg.configHome}/sops/age/keys.txt" \
@@ -482,7 +509,7 @@ in
       openclawSecrets =
         lib.hm.dag.entryBetween [ "openclawLaunchdRelink" ] [ "generateAgeKey" "openclawDirs" ]
           ''
-            dir="${config.programs.openclaw.stateDir}/secrets"
+            dir="${stateDir}/secrets"
             $DRY_RUN_CMD ${pkgs.coreutils}/bin/mkdir -p "$dir"
             $DRY_RUN_CMD ${pkgs.coreutils}/bin/chmod 700 "$dir"
             for key in ${lib.concatStringsSep " " secretKeys}; do
@@ -511,7 +538,7 @@ in
         # as much: the cli reaches for the terminal, and activation does not
         # always own one, so a bare call earns SIGTTOU and suspends the switch
         openclaw() {
-          ${lib.getExe config.programs.openclaw.package} "$@" \
+          ${lib.getExe openclawCli} "$@" \
             </dev/null >/dev/null 2>&1
         }
         # the gateway answers reads before each agent's startup inspection
@@ -525,8 +552,8 @@ in
           done
           return 1
         }
-        export OPENCLAW_CONFIG_PATH="${config.programs.openclaw.stateDir}/openclaw.json"
-        export OPENCLAW_STATE_DIR="${config.programs.openclaw.stateDir}"
+        export OPENCLAW_CONFIG_PATH="${stateDir}/openclaw.json"
+        export OPENCLAW_STATE_DIR="${stateDir}"
         # the cli's paired device token holds operator.read and write only,
         # and `automations add` needs operator.admin. the shared token is what
         # the gateway's own command jobs authenticate with
@@ -594,7 +621,7 @@ in
             --cron "0 6,8-18,20-23 * * *" --tz Asia/Tokyo --exact \
             --no-deliver \
             --timeout-seconds 60 \
-            --command-argv ${checkinGateArgv config.programs.openclaw.workspaceDir "agent:main:main"}; then
+            --command-argv ${checkinGateArgv workspaceDir "agent:main:main"}; then
             echo "failed to declare the checkin-gate automation" >&2
           fi
           # main's feeds reached mizuki only through the check-ins, so they went
@@ -628,7 +655,7 @@ in
             --cron "0 6 * * *" --tz Asia/Tokyo --exact \
             --no-deliver \
             --timeout-seconds 1800 \
-            --command-argv ${feedsArgv config.programs.openclaw.workspaceDir} \
+            --command-argv ${feedsArgv workspaceDir} \
             --command-env "GROK_HOME=${config.xdg.configHome}/grok" \
             --command-env OPENCLAW_FEEDS=1; then
             echo "failed to declare the feeds automation" >&2
@@ -638,7 +665,7 @@ in
             --display-name "Dev feeds" \
             --declaration-key workspace-dev:feeds \
             --agent dev \
-            --cron "30 6 * * *" --tz Asia/Tokyo --exact \
+            --cron "0 6 * * *" --tz Asia/Tokyo --exact \
             --no-deliver \
             --timeout-seconds 1800 \
             --command-argv ${feedsArgv devWorkspaceDir} \
@@ -649,12 +676,12 @@ in
           # the dev jobs post with the message tool into today's thread, so
           # nothing is delivered from the final reply. `--to` stays because
           # it is what gives the run its current channel; an empty id would
-          # leave the run with no channel to post in. the half-hour lead on
+          # leave the run with no channel to post in. the hour lead on
           # dev-trends leaves dev-feeds time to refresh the file it reads
           if [ ! -s "$devChannel" ]; then
             echo "missing $devChannel; skipped declaring the dev jobs" >&2
           else
-            # dev's daily model catalogue watch: after dev-feeds (6:30) and
+            # dev's daily model catalogue watch: after dev-feeds (6:00) and
             # before dev-trends (7:00), so a new model is evaluated before the
             # day's threads fill. the skill decides, and says nothing when the
             # catalogue did not change
@@ -663,7 +690,7 @@ in
               --display-name "Dev models watch" \
               --declaration-key workspace-dev:models-watch \
               --agent dev \
-              --cron "40 6 * * *" --tz Asia/Tokyo --exact \
+              --cron "30 6 * * *" --tz Asia/Tokyo --exact \
               --session isolated \
               --timeout-seconds 600 \
               --no-deliver --channel discord \
@@ -672,11 +699,11 @@ in
               echo "failed to declare the dev models-watch automation" >&2
             else
               # add has no failure-alert flags, so edit the declared job in place
-              modelsWatchId="$(${lib.getExe config.programs.openclaw.package} automations list --json </dev/null 2>/dev/null | ${pkgs.jq}/bin/jq -r '.jobs[]? | select(.declarationKey == "workspace-dev:models-watch") | .id // empty' | ${pkgs.coreutils}/bin/head -n 1)" || true
+              modelsWatchId="$(${lib.getExe openclawCli} automations list --json </dev/null 2>/dev/null | ${pkgs.jq}/bin/jq -r '.jobs[]? | select(.declarationKey == "workspace-dev:models-watch") | .id // empty' | ${pkgs.coreutils}/bin/head -n 1)" || true
               if [ -n "$modelsWatchId" ]; then
                 modelsWatchEdited=""
                 for _ in $(${pkgs.coreutils}/bin/seq 1 10); do
-                  if $DRY_RUN_CMD ${lib.getExe config.programs.openclaw.package} automations edit "$modelsWatchId" \
+                  if $DRY_RUN_CMD ${lib.getExe openclawCli} automations edit "$modelsWatchId" \
                     --failure-alert --failure-alert-mode announce \
                     --failure-alert-channel discord \
                     --failure-alert-to "channel:$(${pkgs.coreutils}/bin/cat "$devChannel")" \
@@ -738,14 +765,14 @@ in
             fi
             # the updater opens the flake.lock pr around 5:00 and darwin takes
             # up to two hours, so by 7:00 the run has settled either way.
-            # 07:10, not 07:00: dev-trends opens the day thread at 07:00, and
+            # 07:30, not 07:00: dev-trends opens the day thread at 07:00, and
             # two turns racing to create it is what produced the duplicate
             if ! $DRY_RUN_CMD declareAutomation \
               --name dev-triage-update-pr \
               --display-name "Dev triage update PR" \
               --declaration-key workspace-dev:triage-update-pr \
               --agent dev \
-              --cron "10 7 * * *" --tz Asia/Tokyo --exact \
+              --cron "30 7 * * *" --tz Asia/Tokyo --exact \
               --session isolated \
               --no-deliver --channel discord \
               --to "channel:$(${pkgs.coreutils}/bin/cat "$devChannel")" \
@@ -770,6 +797,11 @@ in
       );
     };
     packages = [
+      openclawCli
+      openclawFeeds
+      closeDailyThreads
+      wakeSession
+      checkinGate
       yanoNixOsPower
     ];
   };
@@ -794,11 +826,11 @@ in
       # under launchd, which this does not touch
       installApp = false;
       # sessions, sqlite and logs; the generated config sits here too
-      stateDir = "${config.xdg.stateHome}/openclaw";
+      inherit stateDir;
       # keeps the persona files out of this public repo; `bootstrapFiles` stays
       # unset because it would rewrite them on every activation. activation
       # mkdirs this, so put the repository here before the first switch
-      workspaceDir = "${config.home.homeDirectory}/ghq/github.com/${username}/openclaw/workspace";
+      inherit workspaceDir;
       # the generated wrapper cats a value that names a file, unless the key
       # ends in _FILE; openclaw itself would take the path as the secret
       environment = {
@@ -890,7 +922,7 @@ in
           # them
           entries = {
             main = {
-              workspace = config.programs.openclaw.workspaceDir;
+              workspace = workspaceDir;
               # main answers with voice without waiting for tts tags; the
               # host-wide /tts prefs file is shared by every agent and would
               # voice dev too, so keep the switch per agent here and leave
@@ -985,8 +1017,8 @@ in
           tls = {
             enabled = true;
             autoGenerate = true;
-            certPath = "${config.programs.openclaw.stateDir}/gateway-tls.crt";
-            keyPath = "${config.programs.openclaw.stateDir}/gateway-tls.key";
+            certPath = "${stateDir}/gateway-tls.crt";
+            keyPath = "${stateDir}/gateway-tls.key";
           };
         };
         memory = {
@@ -1094,14 +1126,10 @@ in
           # escape the plugin root and fail OpenClaw's path-safety validation.
           load = {
             paths = [
-              "${../../../../../configs/agents/hooks/bridges/openclaw}"
-              "${../../../../../configs/agents/hooks/bridges/openclaw-power-guard}"
-              "${../../../../../configs/agents/hooks/bridges/openclaw-premium-guard}"
-              # the external parallel plugin, for the key-free web search.
-              # `programs.openclaw.runtimePlugins` refuses to sit beside the raw
-              # paths above, so its package goes in here directly
-              "${pkgs.openclawRuntimePlugins.parallel}"
-              # discord is bundled into `programs.openclaw.package` above
+              "${runtimeDir}/plugins/openclaw"
+              "${runtimeDir}/plugins/openclaw-power-guard"
+              "${runtimeDir}/plugins/openclaw-premium-guard"
+              "${runtimeDir}/plugins/parallel"
             ];
           };
           # bundled but off until named here
@@ -1178,9 +1206,9 @@ in
         skills = {
           load = {
             extraDirs = [
-              "${../../../../../configs/agents/skills}"
-              "${../skills}"
-              "${inputs.yomiyasu}/skills"
+              "${runtimeDir}/skills/agents-skills"
+              "${runtimeDir}/skills/host-skills"
+              "${runtimeDir}/skills/yomiyasu-skills"
             ];
           };
         };
@@ -1243,7 +1271,7 @@ in
             };
             # keyed by the numeric server id, which ${VAR} cannot template out
             guilds = {
-              "$include" = "${config.programs.openclaw.stateDir}/guilds.json5";
+              "$include" = "${stateDir}/guilds.json5";
             };
             token = {
               source = "env";
