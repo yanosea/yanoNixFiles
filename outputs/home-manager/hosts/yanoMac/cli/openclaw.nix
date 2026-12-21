@@ -855,7 +855,7 @@ in
             # the bundled openrouter provider forwards params.provider; the
             # custom premium one only merges extra_body into the request
             models = {
-              ${managerModel}.params = routing [ "pareto-inference" ] false;
+              ${managerModel}.params = routing [ "fireworks" ] false;
               # built-in openrouter skips serviceTier as OpenAI-only shaping;
               # extra_body merges service_tier into the request for fireworks flex
               ${reviewerModel}.params = (routing [ "fireworks" ] false) // {

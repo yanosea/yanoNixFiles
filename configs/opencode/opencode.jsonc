@@ -18,7 +18,7 @@
     "openrouter": {
       "models": {
         "deepseek/deepseek-v4.1-flash-1214": {
-          "body": { "provider": { "only": ["pareto-inference"] } }
+          "body": { "provider": { "only": ["fireworks"] } }
         },
         "z-ai/glm-5.3-flash": {
           "body": { "provider": { "only": ["fireworks"] }, "service_tier": "flex" }
