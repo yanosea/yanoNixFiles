@@ -19,48 +19,8 @@ in
     packages = [
       pkgs.whisper-cpp
     ];
-  };
-  # programs
-  programs = {
-    openclaw = {
-      config = {
-        tools = {
-          media = {
-            audio = {
-              enabled = true;
-              language = "ja";
-            };
-            # this arg list mirrors the one openclaw builds for its own
-            # whisper-cli backend, and the shape matters:
-            #   - `{{OutputBase}}` already expands to an absolute path inside a
-            #     freshly made temp dir, so prefixing `{{OutputDir}}/` produces
-            #     a doubled path, whisper writes nothing, and the attachment
-            #     comes back as "could not be analyzed"
-            #   - `-otxt` is what produces the `<base>.txt` openclaw reads back
-            #   - the input is positional; `-nt` drops the timestamps so the
-            #     file holds the plain sentence
-            # no input preparation is needed: openclaw runs ffmpeg first and
-            # hands over 16kHz mono wav
-            models = [
-              {
-                capabilities = [ "audio" ];
-                command = "${pkgs.whisper-cpp}/bin/whisper-cli";
-                args = [
-                  "-m"
-                  "${model}"
-                  "-l"
-                  "ja"
-                  "-otxt"
-                  "-of"
-                  "{{OutputBase}}"
-                  "-nt"
-                  "{{AttachmentPath}}"
-                ];
-              }
-            ];
-          };
-        };
-      };
-    };
+    # keep the model in the closure so the seeded openclaw.json can keep
+    # pointing at its store path now that Nix no longer generates the config
+    file.".local/share/openclaw/whisper/ggml-large-v3-turbo.bin".source = model;
   };
 }

@@ -24,29 +24,6 @@ in
       '';
     };
   };
-  # programs
-  programs = {
-    openclaw = {
-      config = {
-        tts = {
-          auto = "tagged";
-          provider = "tts-local-cli";
-          providers = {
-            "tts-local-cli" = {
-              command = "${irodori-say}/bin/irodori-say";
-              args = [
-                "{{Text}}"
-                "{{OutputPath}}"
-              ];
-              outputFormat = "wav";
-              # a freshly started model loads on the first request
-              timeoutMs = 300000;
-            };
-          };
-        };
-      };
-    };
-  };
   # launchd
   launchd = {
     enable = true;
