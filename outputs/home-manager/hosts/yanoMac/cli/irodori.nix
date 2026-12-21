@@ -67,6 +67,10 @@ in
             IRODORI_CODEC_DEVICE = "mps";
             IRODORI_MODEL_PRECISION = "fp32";
             IRODORI_CODEC_PRECISION = "fp32";
+            # the distilled meanflow checkpoint; its default is 4 steps, but
+            # 40 keeps the 40-step RF voice quality while halving the time
+            IRODORI_HF_CHECKPOINT = "Aratako/Irodori-TTS-v5-Small-MF";
+            IRODORI_DEFAULT_NUM_STEPS = "40";
             IRODORI_PRELOAD = "true";
             IRODORI_MAX_CONCURRENT_SYNTHESIS = "1";
             IRODORI_EMPTY_CACHE_INTERVAL = "1";
