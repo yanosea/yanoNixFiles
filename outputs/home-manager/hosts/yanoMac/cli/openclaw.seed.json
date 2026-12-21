@@ -1,0 +1,725 @@
+{
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "openrouter/deepseek/deepseek-v4.1-flash-1214"
+      },
+      "modelPolicy": {
+        "allow": [
+          "openrouter/deepseek/deepseek-v4.1-flash-1214",
+          "xai/grok-4.7"
+        ]
+      },
+      "models": {
+        "openrouter-premium/anthropic/claude-fable-5.2": {
+          "params": {
+            "extra_body": {
+              "provider": {
+                "only": [
+                  "anthropic"
+                ]
+              }
+            }
+          }
+        },
+        "openrouter-premium/anthropic/claude-opus-5.5": {
+          "params": {
+            "extra_body": {
+              "provider": {
+                "only": [
+                  "amazon-bedrock",
+                  "google-vertex"
+                ],
+                "zdr": true
+              }
+            }
+          }
+        },
+        "openrouter/deepseek/deepseek-v4.1-flash-1214": {
+          "params": {
+            "provider": {
+              "only": [
+                "fireworks"
+              ]
+            }
+          }
+        },
+        "openrouter/z-ai/glm-5.3-flash": {
+          "params": {
+            "extra_body": {
+              "service_tier": "flex"
+            },
+            "provider": {
+              "only": [
+                "fireworks"
+              ]
+            }
+          }
+        }
+      },
+      "subagents": {
+        "maxChildrenPerAgent": 3,
+        "maxConcurrent": 2,
+        "maxSpawnDepth": 1,
+        "runTimeoutSeconds": 900
+      },
+      "systemAgent": {
+        "agentId": "main"
+      },
+      "workspace": "/Users/yanosea/ghq/github.com/yanosea/openclaw/workspace"
+    },
+    "entries": {
+      "dev": {
+        "subagents": {
+          "allowAgents": [
+            "dev-explore",
+            "dev-planner",
+            "dev-premium-fable-architect",
+            "dev-premium-opus",
+            "dev-premium-opus-heavy",
+            "dev-reviewer",
+            "dev-smart",
+            "dev-worker"
+          ],
+          "delegationMode": "prefer",
+          "requireAgentId": true
+        },
+        "tools": {
+          "deny": [
+            "x_search",
+            "code_execution"
+          ]
+        },
+        "tts": {
+          "auto": "off"
+        },
+        "workspace": "/Users/yanosea/ghq/github.com/yanosea/openclaw/workspace-dev"
+      },
+      "dev-explore": {
+        "model": "openrouter/deepseek/deepseek-v4.1-flash-1214",
+        "modelPolicy": {
+          "allow": [
+            "openrouter/deepseek/deepseek-v4.1-flash-1214"
+          ]
+        },
+        "name": "dev-explore: read-only research",
+        "tools": {
+          "deny": [
+            "write",
+            "edit",
+            "apply_patch",
+            "exec",
+            "process",
+            "code_execution"
+          ]
+        },
+        "workspace": "/Users/yanosea/ghq/github.com/yanosea/openclaw/helpers/dev-explore"
+      },
+      "dev-planner": {
+        "model": "openrouter/deepseek/deepseek-v4.1-flash-1214",
+        "modelPolicy": {
+          "allow": [
+            "openrouter/deepseek/deepseek-v4.1-flash-1214"
+          ]
+        },
+        "name": "dev-planner: read-only planning",
+        "tools": {
+          "deny": [
+            "write",
+            "edit",
+            "apply_patch",
+            "exec",
+            "process",
+            "code_execution"
+          ]
+        },
+        "workspace": "/Users/yanosea/ghq/github.com/yanosea/openclaw/helpers/dev-planner"
+      },
+      "dev-premium-fable-architect": {
+        "model": "openrouter-premium/anthropic/claude-fable-5.2",
+        "modelPolicy": {
+          "allow": [
+            "openrouter-premium/anthropic/claude-fable-5.2"
+          ]
+        },
+        "name": "dev-premium-fable-architect: premium design decisions",
+        "tools": {
+          "deny": [
+            "write",
+            "edit",
+            "apply_patch",
+            "exec",
+            "process",
+            "code_execution"
+          ]
+        },
+        "workspace": "/Users/yanosea/ghq/github.com/yanosea/openclaw/helpers/dev-premium-fable-architect"
+      },
+      "dev-premium-opus": {
+        "model": "openrouter-premium/anthropic/claude-opus-5.5",
+        "modelPolicy": {
+          "allow": [
+            "openrouter-premium/anthropic/claude-opus-5.5"
+          ]
+        },
+        "name": "dev-premium-opus: premium planning and review",
+        "tools": {
+          "deny": [
+            "write",
+            "edit",
+            "apply_patch",
+            "exec",
+            "process",
+            "code_execution"
+          ]
+        },
+        "workspace": "/Users/yanosea/ghq/github.com/yanosea/openclaw/helpers/dev-premium-opus"
+      },
+      "dev-premium-opus-heavy": {
+        "model": "openrouter-premium/anthropic/claude-opus-5.5",
+        "modelPolicy": {
+          "allow": [
+            "openrouter-premium/anthropic/claude-opus-5.5"
+          ]
+        },
+        "name": "dev-premium-opus-heavy: premium heavy implementation",
+        "tools": {},
+        "workspace": "/Users/yanosea/ghq/github.com/yanosea/openclaw/helpers/dev-premium-opus-heavy"
+      },
+      "dev-reviewer": {
+        "model": "openrouter/z-ai/glm-5.3-flash",
+        "modelPolicy": {
+          "allow": [
+            "openrouter/z-ai/glm-5.3-flash"
+          ]
+        },
+        "name": "dev-reviewer: independent read-only review",
+        "tools": {
+          "deny": [
+            "write",
+            "edit",
+            "apply_patch",
+            "exec",
+            "process",
+            "code_execution"
+          ]
+        },
+        "workspace": "/Users/yanosea/ghq/github.com/yanosea/openclaw/helpers/dev-reviewer"
+      },
+      "dev-smart": {
+        "model": "openrouter/deepseek/deepseek-v4.1-flash-1214",
+        "modelPolicy": {
+          "allow": [
+            "openrouter/deepseek/deepseek-v4.1-flash-1214"
+          ]
+        },
+        "name": "dev-smart: approach deliberation",
+        "tools": {
+          "deny": [
+            "write",
+            "edit",
+            "apply_patch",
+            "exec",
+            "process",
+            "code_execution"
+          ]
+        },
+        "workspace": "/Users/yanosea/ghq/github.com/yanosea/openclaw/helpers/dev-smart"
+      },
+      "dev-worker": {
+        "model": "openrouter/deepseek/deepseek-v4.1-flash-1214",
+        "modelPolicy": {
+          "allow": [
+            "openrouter/deepseek/deepseek-v4.1-flash-1214"
+          ]
+        },
+        "name": "dev-worker: isolated implementation",
+        "tools": {},
+        "workspace": "/Users/yanosea/ghq/github.com/yanosea/openclaw/helpers/dev-worker"
+      },
+      "main": {
+        "subagents": {
+          "allowAgents": [
+            "main-explore",
+            "main-planner",
+            "main-premium-fable-architect",
+            "main-premium-opus",
+            "main-premium-opus-heavy",
+            "main-reviewer",
+            "main-smart",
+            "main-worker"
+          ],
+          "delegationMode": "prefer",
+          "requireAgentId": true
+        },
+        "tools": {
+          "deny": [
+            "x_search",
+            "code_execution"
+          ]
+        },
+        "tts": {
+          "auto": "always"
+        },
+        "workspace": "/Users/yanosea/ghq/github.com/yanosea/openclaw/workspace"
+      },
+      "main-explore": {
+        "model": "openrouter/deepseek/deepseek-v4.1-flash-1214",
+        "modelPolicy": {
+          "allow": [
+            "openrouter/deepseek/deepseek-v4.1-flash-1214"
+          ]
+        },
+        "name": "main-explore: read-only research",
+        "tools": {
+          "deny": [
+            "write",
+            "edit",
+            "apply_patch",
+            "exec",
+            "process",
+            "code_execution"
+          ]
+        },
+        "workspace": "/Users/yanosea/ghq/github.com/yanosea/openclaw/helpers/main-explore"
+      },
+      "main-planner": {
+        "model": "openrouter/deepseek/deepseek-v4.1-flash-1214",
+        "modelPolicy": {
+          "allow": [
+            "openrouter/deepseek/deepseek-v4.1-flash-1214"
+          ]
+        },
+        "name": "main-planner: read-only planning",
+        "tools": {
+          "deny": [
+            "write",
+            "edit",
+            "apply_patch",
+            "exec",
+            "process",
+            "code_execution"
+          ]
+        },
+        "workspace": "/Users/yanosea/ghq/github.com/yanosea/openclaw/helpers/main-planner"
+      },
+      "main-premium-fable-architect": {
+        "model": "openrouter-premium/anthropic/claude-fable-5.2",
+        "modelPolicy": {
+          "allow": [
+            "openrouter-premium/anthropic/claude-fable-5.2"
+          ]
+        },
+        "name": "main-premium-fable-architect: premium design decisions",
+        "tools": {
+          "deny": [
+            "write",
+            "edit",
+            "apply_patch",
+            "exec",
+            "process",
+            "code_execution"
+          ]
+        },
+        "workspace": "/Users/yanosea/ghq/github.com/yanosea/openclaw/helpers/main-premium-fable-architect"
+      },
+      "main-premium-opus": {
+        "model": "openrouter-premium/anthropic/claude-opus-5.5",
+        "modelPolicy": {
+          "allow": [
+            "openrouter-premium/anthropic/claude-opus-5.5"
+          ]
+        },
+        "name": "main-premium-opus: premium planning and review",
+        "tools": {
+          "deny": [
+            "write",
+            "edit",
+            "apply_patch",
+            "exec",
+            "process",
+            "code_execution"
+          ]
+        },
+        "workspace": "/Users/yanosea/ghq/github.com/yanosea/openclaw/helpers/main-premium-opus"
+      },
+      "main-premium-opus-heavy": {
+        "model": "openrouter-premium/anthropic/claude-opus-5.5",
+        "modelPolicy": {
+          "allow": [
+            "openrouter-premium/anthropic/claude-opus-5.5"
+          ]
+        },
+        "name": "main-premium-opus-heavy: premium heavy implementation",
+        "tools": {},
+        "workspace": "/Users/yanosea/ghq/github.com/yanosea/openclaw/helpers/main-premium-opus-heavy"
+      },
+      "main-reviewer": {
+        "model": "openrouter/z-ai/glm-5.3-flash",
+        "modelPolicy": {
+          "allow": [
+            "openrouter/z-ai/glm-5.3-flash"
+          ]
+        },
+        "name": "main-reviewer: independent read-only review",
+        "tools": {
+          "deny": [
+            "write",
+            "edit",
+            "apply_patch",
+            "exec",
+            "process",
+            "code_execution"
+          ]
+        },
+        "workspace": "/Users/yanosea/ghq/github.com/yanosea/openclaw/helpers/main-reviewer"
+      },
+      "main-smart": {
+        "model": "openrouter/deepseek/deepseek-v4.1-flash-1214",
+        "modelPolicy": {
+          "allow": [
+            "openrouter/deepseek/deepseek-v4.1-flash-1214"
+          ]
+        },
+        "name": "main-smart: approach deliberation",
+        "tools": {
+          "deny": [
+            "write",
+            "edit",
+            "apply_patch",
+            "exec",
+            "process",
+            "code_execution"
+          ]
+        },
+        "workspace": "/Users/yanosea/ghq/github.com/yanosea/openclaw/helpers/main-smart"
+      },
+      "main-worker": {
+        "model": "openrouter/deepseek/deepseek-v4.1-flash-1214",
+        "modelPolicy": {
+          "allow": [
+            "openrouter/deepseek/deepseek-v4.1-flash-1214"
+          ]
+        },
+        "name": "main-worker: isolated implementation",
+        "tools": {},
+        "workspace": "/Users/yanosea/ghq/github.com/yanosea/openclaw/helpers/main-worker"
+      }
+    },
+    "ownership": "explicit"
+  },
+  "bindings": [
+    {
+      "agentId": "dev",
+      "match": {
+        "channel": "discord",
+        "peer": {
+          "id": "${OPENCLAW_DISCORD_DEV_CHANNEL_ID}",
+          "kind": "channel"
+        }
+      }
+    },
+    {
+      "agentId": "main",
+      "match": {
+        "accountId": "*",
+        "channel": "discord"
+      }
+    }
+  ],
+  "channels": {
+    "discord": {
+      "allowFrom": [
+        "${OPENCLAW_DISCORD_USER_ID}"
+      ],
+      "dmPolicy": "allowlist",
+      "enabled": true,
+      "execApprovals": {
+        "enabled": true,
+        "target": "channel"
+      },
+      "guilds": {
+        "$include": "/Users/yanosea/.local/state/openclaw/guilds.json5"
+      },
+      "streaming": {
+        "mode": "progress",
+        "progress": {
+          "label": false,
+          "narration": false
+        }
+      },
+      "thread": {
+        "inheritParent": true
+      },
+      "token": {
+        "id": "OPENCLAW_DISCORD_BOT_TOKEN",
+        "provider": "default",
+        "source": "env"
+      }
+    }
+  },
+  "commands": {
+    "allowFrom": {
+      "discord": [
+        "*"
+      ]
+    },
+    "bash": true,
+    "config": true,
+    "debug": true,
+    "mcp": true,
+    "ownerAllowFrom": [
+      "discord:${OPENCLAW_DISCORD_USER_ID}"
+    ],
+    "plugins": true
+  },
+  "gateway": {
+    "bind": "lan",
+    "controlUi": {
+      "allowedOrigins": [
+        "https://yanoMac.local:18789",
+        "https://yanoMac:18789"
+      ]
+    },
+    "mode": "local",
+    "tls": {
+      "autoGenerate": true,
+      "certPath": "/Users/yanosea/.local/state/openclaw/gateway-tls.crt",
+      "enabled": true,
+      "keyPath": "/Users/yanosea/.local/state/openclaw/gateway-tls.key"
+    }
+  },
+  "memory": {
+    "search": {
+      "provider": "none",
+      "rememberAcrossConversations": true,
+      "store": {
+        "fts": {
+          "tokenizer": "trigram"
+        }
+      }
+    }
+  },
+  "models": {
+    "providers": {
+      "openrouter-premium": {
+        "api": "openai-completions",
+        "apiKey": {
+          "id": "OPENROUTER_PREMIUM_API_KEY",
+          "provider": "default",
+          "source": "env"
+        },
+        "baseUrl": "https://openrouter.ai/api/v1",
+        "models": [
+          {
+            "contextWindow": 1000000,
+            "cost": {
+              "cacheRead": 0.2,
+              "input": 4,
+              "output": 20
+            },
+            "id": "anthropic/claude-opus-5.5",
+            "input": [
+              "text",
+              "image"
+            ],
+            "maxTokens": 128000,
+            "name": "Claude Opus 5.5",
+            "reasoning": true
+          },
+          {
+            "contextWindow": 1000000,
+            "cost": {
+              "cacheRead": 0.2,
+              "input": 8,
+              "output": 40
+            },
+            "id": "anthropic/claude-fable-5.2",
+            "input": [
+              "text",
+              "image"
+            ],
+            "maxTokens": 32000,
+            "name": "Claude Fable 5.2",
+            "reasoning": true
+          }
+        ]
+      },
+      "xai": {
+        "api": "openai-responses",
+        "auth": "oauth",
+        "baseUrl": "https://cli-chat-proxy.grok.com/v1",
+        "models": [
+          {
+            "contextWindow": 256000,
+            "cost": {
+              "cacheRead": 0.5,
+              "cacheWrite": 0,
+              "input": 2,
+              "output": 6
+            },
+            "id": "grok-4.7",
+            "input": [
+              "text",
+              "image"
+            ],
+            "maxTokens": 64000,
+            "name": "Grok 4.7",
+            "reasoning": true
+          }
+        ]
+      }
+    }
+  },
+  "plugins": {
+    "entries": {
+      "active-memory": {
+        "enabled": true
+      },
+      "common-hooks": {
+        "enabled": true,
+        "hooks": {
+          "allowConversationAccess": true
+        }
+      },
+      "discord": {
+        "enabled": true
+      },
+      "document-extract": {
+        "enabled": true
+      },
+      "llm-task": {
+        "enabled": true,
+        "llm": {
+          "allowAuthProfileOverride": true,
+          "allowModelOverride": true
+        }
+      },
+      "logbook": {
+        "enabled": true
+      },
+      "memory-wiki": {
+        "enabled": true
+      },
+      "migrate-claude": {
+        "enabled": true
+      },
+      "oc-path": {
+        "enabled": true
+      },
+      "opencode": {
+        "enabled": false
+      },
+      "parallel": {
+        "enabled": true
+      },
+      "policy": {
+        "enabled": true
+      },
+      "power-guard": {
+        "enabled": true
+      },
+      "premium-guard": {
+        "enabled": true
+      },
+      "web-readability": {
+        "enabled": true
+      },
+      "workboard": {
+        "enabled": true
+      }
+    },
+    "load": {
+      "paths": [
+        "/Users/yanosea/.local/state/openclaw/runtime/plugins/openclaw",
+        "/Users/yanosea/.local/state/openclaw/runtime/plugins/openclaw-power-guard",
+        "/Users/yanosea/.local/state/openclaw/runtime/plugins/openclaw-premium-guard",
+        "/Users/yanosea/.local/state/openclaw/runtime/plugins/parallel"
+      ]
+    }
+  },
+  "session": {
+    "groupScope": "main"
+  },
+  "skills": {
+    "load": {
+      "extraDirs": [
+        "/Users/yanosea/.local/share/nix-openclaw/skills/default/goplaces",
+        "/Users/yanosea/.local/state/openclaw/runtime/skills/agents-skills",
+        "/Users/yanosea/.local/state/openclaw/runtime/skills/host-skills",
+        "/Users/yanosea/.local/state/openclaw/runtime/skills/yomiyasu-skills"
+      ]
+    }
+  },
+  "talk": {
+    "agentId": "main"
+  },
+  "tools": {
+    "agentToAgent": {
+      "enabled": false
+    },
+    "elevated": {
+      "allowFrom": {
+        "discord": [
+          "${OPENCLAW_DISCORD_USER_ID}"
+        ]
+      },
+      "enabled": true
+    },
+    "media": {
+      "audio": {
+        "enabled": true,
+        "language": "ja"
+      },
+      "models": [
+        {
+          "args": [
+            "-m",
+            "/nix/store/cd3q6kmbnxic2589v8gqsr8z3v93r9qm-ggml-large-v3-turbo.bin",
+            "-l",
+            "ja",
+            "-otxt",
+            "-of",
+            "{{OutputBase}}",
+            "-nt",
+            "{{AttachmentPath}}"
+          ],
+          "capabilities": [
+            "audio"
+          ],
+          "command": "/nix/store/kcd6swfwbm6j230pqlcvvwkqn3iri389-whisper-cpp-1.9.5/bin/whisper-cli"
+        }
+      ]
+    },
+    "web": {
+      "search": {
+        "enabled": true,
+        "provider": "parallel-free"
+      }
+    }
+  },
+  "tts": {
+    "auto": "tagged",
+    "provider": "tts-local-cli",
+    "providers": {
+      "tts-local-cli": {
+        "args": [
+          "{{Text}}",
+          "{{OutputPath}}"
+        ],
+        "command": "/nix/store/fl8y686cj90k46rz5lhj2s8cbr37a5jc-irodori-say/bin/irodori-say",
+        "outputFormat": "wav",
+        "timeoutMs": 300000
+      }
+    }
+  },
+  "update": {
+    "checkOnStart": false,
+    "auto": {
+      "enabled": false
+    }
+  },
+  "telemetry": {
+    "enabled": false
+  }
+}
