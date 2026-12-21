@@ -250,16 +250,17 @@ let
       exit "$failed"
     '';
   };
-  # the token and channel ids stay in the secret files; only their paths are
-  # in the job's argv
-  closeThreadsArgv = lib.escapeShellArg (
-    builtins.toJSON [
-      (lib.getExe closeDailyThreads)
-      (secretPath "OPENCLAW_DISCORD_BOT_TOKEN")
-      (secretPath "OPENCLAW_DISCORD_CHANNEL_ID")
-      (secretPath "OPENCLAW_DISCORD_DEV_CHANNEL_ID")
-    ]
-  );
+  # the token and channel id stay in the secret files; only their paths are
+  # in the job's argv. each agent closes the threads of its own channel
+  closeThreadsArgv =
+    channel:
+    lib.escapeShellArg (
+      builtins.toJSON [
+        (lib.getExe closeDailyThreads)
+        (secretPath "OPENCLAW_DISCORD_BOT_TOKEN")
+        (secretPath channel)
+      ]
+    );
   # sends a system event into a session and wakes it now. a job can wake
   # only the default agent's main session, so dev's session-bound turns go
   # through this instead
@@ -561,6 +562,7 @@ in
             echo "failed to declare the daily-thread automation" >&2
           fi
           # a minute after the new threads open, close the older daily ones
+          # in each agent's own channel
           if ! $DRY_RUN_CMD declareAutomation \
             --name close-daily-threads \
             --display-name "Close daily threads" \
@@ -569,8 +571,19 @@ in
             --cron "1 0 * * *" --tz Asia/Tokyo --exact \
             --no-deliver \
             --timeout-seconds 300 \
-            --command-argv ${closeThreadsArgv}; then
+            --command-argv ${closeThreadsArgv "OPENCLAW_DISCORD_CHANNEL_ID"}; then
             echo "failed to declare the close-daily-threads automation" >&2
+          fi
+          if ! $DRY_RUN_CMD declareAutomation \
+            --name dev-close-daily-threads \
+            --display-name "Dev close daily threads" \
+            --declaration-key workspace-dev:close-daily-threads \
+            --agent dev \
+            --cron "1 0 * * *" --tz Asia/Tokyo --exact \
+            --no-deliver \
+            --timeout-seconds 300 \
+            --command-argv ${closeThreadsArgv "OPENCLAW_DISCORD_DEV_CHANNEL_ID"}; then
+            echo "failed to declare the dev-close-daily-threads automation" >&2
           fi
           # the hourly check-in: `checkin-gate` wakes main's session on the hour
           # unless mizuki has paused the check-ins (dev-checkin-gate below does
