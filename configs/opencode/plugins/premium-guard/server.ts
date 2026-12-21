@@ -4,9 +4,6 @@ import { Plugin } from "@opencode/plugin/effect"
 // The host exposes @opencode/plugin and effect, not @opencode/schema.
 import { Error as ToolError } from "@opencode/plugin/promise/tool"
 import { Effect } from "effect"
-import { execFile } from "node:child_process"
-import { readFile } from "node:fs/promises"
-import { homedir } from "node:os"
 import { join } from "node:path"
 
 const PREMIUM = "openrouter-premium"
@@ -40,30 +37,6 @@ function screen(input: unknown): Call | string {
     return call
   } catch {
     return "Premium guard could not read this subagent call."
-  }
-}
-
-// go-limits reads Go usage live (configs/agents/go-limits); the export is the
-// fallback when it is not on PATH. Its exit 1 and 2 still print a line.
-export function goQuota(command = "go-limits", path?: string) {
-  return new Promise<string>((resolve) => execFile(command, [], { timeout: 20_000 }, (error, stdout) => {
-    const line = String(stdout ?? "").trim()
-    resolve(line && (!error || typeof (error as any).code === "number") ? line : exportQuota(path))
-  }))
-}
-
-export async function exportQuota(path = join(process.env.XDG_CACHE_HOME || join(homedir(), ".cache"), "opencode/quota-export.json")) {
-  try {
-    const go = JSON.parse(await readFile(path, "utf8"))?.providers?.["opencode-go"]
-    if (!go || !Array.isArray(go.entries)) return `quota unknown (opencode-go ${go?.status || "missing"})`
-    const age = Math.max(0, Math.round((Date.now() / 1000 - go.fetchedAt) / 60))
-    const rows = go.entries.filter((entry: any) => entry.renderType === "percent").map((entry: any) => {
-      const reset = Number.isFinite(entry.resetAt) ? `, resets ${new Date(entry.resetAt * 1000).toISOString().slice(0, 16)}Z` : ""
-      return `${entry.window || entry.name} ${Math.round(100 - entry.percentRemaining)}% used${reset}`
-    })
-    return rows.length ? `opencode-go (${age}m old): ${rows.join("; ")}` : "quota unknown (no opencode-go windows)"
-  } catch {
-    return "quota unknown"
   }
 }
 
@@ -139,13 +112,5 @@ export default Plugin.define({
         sessionID: event.sessionID, agent: event.agent, model: name(event.model), kind: event.kind })
     }).pipe(Effect.catchCause(() => Effect.logWarning("premium-guard: could not check a premium request", {
       sessionID: event.sessionID }))), { providerID: PREMIUM })
-
-    yield* ctx.tool.transform((editor) => editor.add({
-      name: "go_quota",
-      description: "Used percent and reset time of each OpenCode Go window (five-hour, weekly, monthly), from go-limits or the opencode-quota export. Read-only.",
-      input: { type: "object", properties: {} },
-      options: { codemode: false },
-      execute: () => Effect.promise(() => goQuota()).pipe(Effect.map((content) => ({ content }))),
-    }))
   }),
 })
