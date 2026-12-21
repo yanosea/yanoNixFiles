@@ -155,13 +155,11 @@ let
         tools = lib.optionalAttrs (spec.deny != [ ]) { inherit (spec) deny; };
       }
     ) helperRoles;
-  # main and dev run opencode's manager model, and a session may switch to
-  # go until it lapses or to grok on the supergrok login
-  # (models.providers.xai) with `/model`
+  # main and dev run the same manager model, and a session may switch to
+  # grok on the supergrok login (models.providers.xai) with `/model`
   managerPolicy = {
     allow = [
       managerModel
-      "opencode-go/*"
       "xai/grok-4.7"
     ];
   };
@@ -183,8 +181,6 @@ let
     ];
   };
   secretKeys = [
-    # a personal console key: it calls models as me, so go's allowance applies
-    "OPENCODE_API_KEY"
     # deepseek and glm, capped by month on openrouter
     "OPENROUTER_API_KEY"
     # the premium helpers' own key, with its own cap and guardrail
@@ -806,7 +802,6 @@ in
       # the generated wrapper cats a value that names a file, unless the key
       # ends in _FILE; openclaw itself would take the path as the secret
       environment = {
-        OPENCODE_API_KEY = secretPath "OPENCODE_API_KEY";
         OPENROUTER_API_KEY = secretPath "OPENROUTER_API_KEY";
         OPENROUTER_PREMIUM_API_KEY = secretPath "OPENROUTER_PREMIUM_API_KEY";
         OPENCLAW_DISCORD_BOT_TOKEN = secretPath "OPENCLAW_DISCORD_BOT_TOKEN";
@@ -851,10 +846,6 @@ in
         pkgs.grok-build
         # yomiyasu's linter
         pkgs.python3
-        # go-limits: opencode go usage before heavy work (the turns do not see ~/.local/bin)
-        (pkgs.writeShellScriptBin "go-limits" ''
-          exec ${pkgs.python3}/bin/python3 "$HOME/.agents/go-limits/go_limits.py" "$@"
-        '')
         # yano-nixos-power: wake, power and sleep the Linux desktop
         yanoNixOsPower
       ];
@@ -1132,8 +1123,7 @@ in
             "parallel" = {
               enabled = true;
             };
-            # the zen provider would bill the personal key without an
-            # approval; go keeps its own provider
+            # OpenCode was retired; keep its provider plugin off
             "opencode" = {
               enabled = false;
             };

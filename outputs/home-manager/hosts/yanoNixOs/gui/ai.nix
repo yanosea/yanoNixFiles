@@ -23,7 +23,7 @@ let
       cd "$HOME"
       # a launcher has no interactive zsh, so the keys come from sops
       ${pkgs.zsh}/bin/zsh -lc '
-        for key in FIRECRAWL_API_KEY OPENCODE_API_KEY TAVILY_API_KEY; do
+        for key in FIRECRAWL_API_KEY TAVILY_API_KEY; do
           export $key="$(cat "$XDG_DATA_HOME/sops/$key" 2>/dev/null)"
         done
         exec ${pkgs.dsh}/bin/dsh web --no-open --port 0

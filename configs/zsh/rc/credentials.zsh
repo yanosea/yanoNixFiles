@@ -11,8 +11,6 @@ export OPENAI_API_KEY=$(cat $XDG_DATA_HOME/sops/OPENAI_API_KEY 2>/dev/null || ec
 # openclaw gateway (the cli needs the same token the gateway is started with,
 # and sops-nix decrypts onto a ram disk, so fall back to the gateway's own copy)
 export OPENCLAW_GATEWAY_TOKEN=$(cat $XDG_DATA_HOME/sops/OPENCLAW_GATEWAY_TOKEN 2>/dev/null || cat $XDG_STATE_HOME/openclaw/secrets/OPENCLAW_GATEWAY_TOKEN 2>/dev/null || echo "")
-# opencode console personal key (calls models as me, so go's allowance applies)
-export OPENCODE_API_KEY=$(cat $XDG_DATA_HOME/sops/OPENCODE_API_KEY 2>/dev/null || echo "")
 # openrouter: deepseek and glm, then the premium agents' key with its own cap.
 # the management key stays a file, read only when an agent checks the account
 export OPENROUTER_API_KEY=$(cat $XDG_DATA_HOME/sops/OPENROUTER_API_KEY 2>/dev/null || echo "")

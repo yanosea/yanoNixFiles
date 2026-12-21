@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs"
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
 
@@ -161,44 +161,6 @@ describe("premium guard", () => {
     expect(logs).toEqual(["premium-guard: premium model outside an approved subagent"])
     await request("missing")
     expect(logs.at(-1)).toContain("could not check")
-  })
-
-  test("go_quota prints the go-limits line, even on its exit 1 and 2", async () => {
-    const { goQuota } = await import(join(dir, "premium-guard.ts"))
-    const bin = join(dir, "go-limits")
-    writeFileSync(bin, "#!/bin/sh\necho 'opencode-go via key (live): 5h 4% used'\nexit 1\n", { mode: 0o755 })
-    expect(await goQuota(bin)).toBe("opencode-go via key (live): 5h 4% used")
-    writeFileSync(bin, "#!/bin/sh\nexit 2\n", { mode: 0o755 })
-    expect(await goQuota(bin, join(dir, "none.json"))).toBe("quota unknown")
-  })
-
-  test("go_quota falls back to the opencode-go export without go-limits", async () => {
-    const { tools } = await load()
-    const tool = tools.find((x) => x.name === "go_quota")
-    expect(tool.options).toEqual({ codemode: false })
-    const previous = process.env.XDG_CACHE_HOME
-    const path = process.env.PATH
-    process.env.XDG_CACHE_HOME = dir
-    process.env.PATH = join(dir, "empty")
-    try {
-      expect((await run(tool.execute({}, {}))).content).toBe("quota unknown")
-      const now = Math.floor(Date.now() / 1000)
-      mkdirSync(join(dir, "opencode"), { recursive: true })
-      writeFileSync(join(dir, "opencode/quota-export.json"), JSON.stringify({ version: 2, providers: { "opencode-go": { status: "ok", fetchedAt: now - 120, entries: [
-        { name: "OpenCode Go 5h", window: "5h", renderType: "percent", percentRemaining: 70, resetAt: Date.UTC(2026, 9, 19, 12, 0) / 1000 },
-        { name: "OpenCode Go Weekly", window: "Weekly", renderType: "percent", percentRemaining: 10 },
-        { name: "Balance", renderType: "value", value: "$3" },
-      ] } } }))
-      expect((await run(tool.execute({}, {}))).content).toBe("opencode-go (2m old): 5h 30% used, resets 2026-10-19T12:00Z; Weekly 90% used")
-      writeFileSync(join(dir, "opencode/quota-export.json"), JSON.stringify({ version: 2, providers: { "opencode-go": { status: "unavailable" } } }))
-      expect((await run(tool.execute({}, {}))).content).toBe("quota unknown (opencode-go unavailable)")
-      writeFileSync(join(dir, "opencode/quota-export.json"), "{broken")
-      expect((await run(tool.execute({}, {}))).content).toBe("quota unknown")
-    } finally {
-      if (previous === undefined) delete process.env.XDG_CACHE_HOME
-      else process.env.XDG_CACHE_HOME = previous
-      process.env.PATH = path
-    }
   })
 })
 
