@@ -1,8 +1,10 @@
 """Tests for irodori-say.py against a loopback fake server."""
 
+import importlib.util
 import json
 import os
 import shlex
+import shutil
 import socket
 import subprocess
 import sys
@@ -75,6 +77,24 @@ class BaseTest(unittest.TestCase):
             f"printf '%s\\n' \"$*\" >> {shlex.quote(str(self.launchctl_log))}\n"
         )
         self.launchctl.chmod(0o755)
+        self.ffmpeg_log = self.dir / "ffmpeg.log"
+        self.ffmpeg = self.dir / "ffmpeg-stub"
+        self.ffmpeg.write_text(
+            f"#!{sys.executable}\n"
+            "import json, os, sys\n"
+            "payload = sys.stdin.buffer.read()\n"
+            f"with open({str(self.ffmpeg_log)!r}, 'a', encoding='utf-8') as handle:\n"
+            "    handle.write("
+            "json.dumps({'argv': sys.argv[1:], 'bytes': len(payload)}) + '\\n')\n"
+            "mode = os.environ.get('FAKE_FFMPEG_MODE', 'pass')\n"
+            "if mode == 'fail':\n"
+            "    sys.stderr.write('fake ffmpeg error\\n')\n"
+            "    sys.exit(3)\n"
+            "if mode == 'truncate':\n"
+            "    payload = payload[: len(payload) // 2]\n"
+            "sys.stdout.buffer.write(payload)\n"
+        )
+        self.ffmpeg.chmod(0o755)
         self.server = FakeServer().start()
         self.addCleanup(self.server.stop)
 
@@ -96,6 +116,7 @@ class BaseTest(unittest.TestCase):
                 "IRODORI_TRANSIENT_ATTEMPTS": "3",
                 "IRODORI_HEALTH_TIMEOUT": "2",
                 "IRODORI_LAUNCHCTL": str(self.launchctl),
+                "IRODORI_FFMPEG": str(self.ffmpeg),
             }
         )
         return env
@@ -124,6 +145,15 @@ class BaseTest(unittest.TestCase):
     def tmp_leftovers(self):
         return [
             p.name for p in self.out_dir.iterdir() if p.name.startswith(".irodori-say-")
+        ]
+
+    def ffmpeg_calls(self):
+        if not self.ffmpeg_log.exists():
+            return []
+        return [
+            json.loads(line)
+            for line in self.ffmpeg_log.read_text().splitlines()
+            if line.strip()
         ]
 
 
@@ -617,6 +647,7 @@ class ExitCodeTest(BaseTest):
             ("IRODORI_TRANSIENT_ATTEMPTS", "0"),
             ("IRODORI_RETRY_DELAY", "-1"),
             ("IRODORI_URL", "ftp://example.invalid"),
+            ("IRODORI_FFMPEG", ""),
         ]:
             with self.subTest(name=name):
                 env = self.base_env()
@@ -624,6 +655,122 @@ class ExitCodeTest(BaseTest):
                 out = self.out_dir / f"env-{name}.wav"
                 self.assert_exit2(self.run_proc(["hello", str(out)], env=env))
                 self.assertFalse(out.exists())
+
+
+POSTPROCESS_FILTER = (
+    "highpass=f=100,highpass=f=100,"
+    "afftdn=nr=40:nf=-40,"
+    "agate=threshold=0.015:ratio=4:range=0.0005:attack=3:release=120"
+)
+
+
+class PostprocessTest(BaseTest):
+    def test_postprocess_argv_contract(self):
+        proc, _ = self.run_say("hello")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout, "")
+        calls = self.ffmpeg_calls()
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(
+            calls[0]["argv"],
+            [
+                "-hide_banner",
+                "-nostdin",
+                "-loglevel",
+                "error",
+                "-f",
+                "s16le",
+                "-ar",
+                "48000",
+                "-ac",
+                "1",
+                "-i",
+                "pipe:0",
+                "-af",
+                POSTPROCESS_FILTER,
+                "-f",
+                "s16le",
+                "-ar",
+                "48000",
+                "-ac",
+                "1",
+                "pipe:1",
+            ],
+        )
+        self.assertEqual(calls[0]["bytes"], 4800 * 2)
+
+    def test_postprocess_runs_once_on_joined_pcm(self):
+        self.server.set_duration_responder(
+            lambda idx, body: json_response({"seconds": 100})
+        )
+        self.server.set_speech_responder(lambda idx, body: wav_response(frames=2400))
+        text = ("あ" * 50 + "。") * 6
+        proc, out = self.run_say(text)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(len(self.server.speech_requests), 2)
+        calls = self.ffmpeg_calls()
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0]["bytes"], 2400 * 2 * 2 + 9600 * 2)
+        info = read_wav(out)
+        self.assertEqual(info["frames"], 2400 * 2 + 9600)
+
+    def test_missing_ffmpeg_fails_and_keeps_existing_output(self):
+        out = self.out_dir / "out.wav"
+        out.write_bytes(b"OLD DATA")
+        env = self.base_env()
+        env["IRODORI_FFMPEG"] = str(self.dir / "missing-ffmpeg")
+        proc, _ = self.run_say("hello", out=out, env=env)
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(out.read_bytes(), b"OLD DATA")
+        self.assertEqual(self.tmp_leftovers(), [])
+
+    def test_ffmpeg_nonzero_exit_fails(self):
+        env = self.base_env()
+        env["FAKE_FFMPEG_MODE"] = "fail"
+        proc, out = self.run_say("hello", env=env)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("ffmpeg failed (3)", proc.stderr)
+        self.assertIn("fake ffmpeg error", proc.stderr)
+        self.assertFalse(out.exists())
+        self.assertEqual(self.tmp_leftovers(), [])
+
+    def test_ffmpeg_length_mismatch_fails(self):
+        env = self.base_env()
+        env["FAKE_FFMPEG_MODE"] = "truncate"
+        proc, out = self.run_say("hello", env=env)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("PCM length", proc.stderr)
+        self.assertFalse(out.exists())
+        self.assertEqual(self.tmp_leftovers(), [])
+
+
+class PostprocessFunctionTest(unittest.TestCase):
+    def test_timeout_raises_runtime_failure(self):
+        spec = importlib.util.spec_from_file_location("irodori_say", SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as tmp:
+            stub = Path(tmp) / "slow-ffmpeg"
+            stub.write_text("#!/bin/sh\nsleep 5\n")
+            stub.chmod(0o755)
+            with self.assertRaises(module.RuntimeFailure) as ctx:
+                module.postprocess_pcm(b"\x00\x00" * 10, str(stub), timeout=0.2)
+            self.assertIn("timed out", str(ctx.exception))
+
+
+@unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg not installed")
+class RealFfmpegTest(BaseTest):
+    def test_real_ffmpeg_keeps_wav_shape(self):
+        env = self.base_env()
+        env["IRODORI_FFMPEG"] = shutil.which("ffmpeg")
+        proc, out = self.run_say("hello", env=env)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        info = read_wav(out)
+        self.assertEqual(info["rate"], 48000)
+        self.assertEqual(info["channels"], 1)
+        self.assertEqual(info["sampwidth"], 2)
+        self.assertEqual(info["frames"], 4800)
+        self.assertEqual(self.tmp_leftovers(), [])
 
 
 if __name__ == "__main__":
