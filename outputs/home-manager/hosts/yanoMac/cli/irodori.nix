@@ -11,6 +11,8 @@ let
   # the script reads its voice settings from the runtime data dir, so advice
   # and voice choices stay out of the repo
   irodori-say = pkgs.writeShellScriptBin "irodori-say" ''
+    # the final PCM goes through ffmpeg; the gateway does not guarantee it on PATH
+    export IRODORI_FFMPEG="${pkgs.ffmpeg}/bin/ffmpeg"
     exec ${pkgs.python3}/bin/python3 ${pkgs.writeText "irodori-say.py" (builtins.readFile ./irodori-say.py)} "$@"
   '';
 in
@@ -44,10 +46,10 @@ in
             IRODORI_CODEC_DEVICE = "mps";
             IRODORI_MODEL_PRECISION = "fp32";
             IRODORI_CODEC_PRECISION = "fp32";
-            # the distilled meanflow checkpoint; its default is 4 steps, but
-            # 40 keeps the 40-step RF voice quality while halving the time
+            # the distilled meanflow checkpoint; its default is 4 steps.
+            # 80 is the chosen quality setting (it was 40)
             IRODORI_HF_CHECKPOINT = "Aratako/Irodori-TTS-v5-Small-MF";
-            IRODORI_DEFAULT_NUM_STEPS = "40";
+            IRODORI_DEFAULT_NUM_STEPS = "80";
             IRODORI_PRELOAD = "true";
             IRODORI_MAX_CONCURRENT_SYNTHESIS = "1";
             IRODORI_EMPTY_CACHE_INTERVAL = "1";

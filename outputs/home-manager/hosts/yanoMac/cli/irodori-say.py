@@ -3,7 +3,8 @@
 
 The voice configuration (voice, caption, style markers and tags) is read from a
 JSON file at runtime so it does not live in the repository.  Only the standard
-library is used.
+library is used.  The joined PCM is passed through ffmpeg once before writing
+the WAV.
 """
 
 import json
@@ -34,6 +35,13 @@ DURATION_LIMIT_SECONDS = 60.0
 DURATION_TARGET_SECONDS = 55.0
 SILENCE_SECONDS = 0.2
 SAMPLE_RATE = 48000
+DEFAULT_FFMPEG = "ffmpeg"
+POSTPROCESS_FILTER = (
+    "highpass=f=100,highpass=f=100,"
+    "afftdn=nr=40:nf=-40,"
+    "agate=threshold=0.015:ratio=4:range=0.0005:attack=3:release=120"
+)
+POSTPROCESS_TIMEOUT = 120.0
 
 OPEN_TO_CLOSE = {"[": "]", "<": ">"}
 
@@ -109,6 +117,9 @@ def load_env():
     launchctl = os.environ.get("IRODORI_LAUNCHCTL", DEFAULT_LAUNCHCTL).strip()
     if not launchctl:
         raise ConfigError("IRODORI_LAUNCHCTL is empty")
+    ffmpeg = os.environ.get("IRODORI_FFMPEG", DEFAULT_FFMPEG).strip()
+    if not ffmpeg:
+        raise ConfigError("IRODORI_FFMPEG is empty")
     return {
         "endpoint": endpoint,
         "timeout": timeout,
@@ -116,6 +127,7 @@ def load_env():
         "attempts": attempts,
         "health_timeout": health_timeout,
         "launchctl": launchctl,
+        "ffmpeg": ffmpeg,
     }
 
 
@@ -698,6 +710,60 @@ def encode_wav(pcm):
     return header + pcm
 
 
+def _ffmpeg_command(ffmpeg):
+    return [
+        ffmpeg,
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-f",
+        "s16le",
+        "-ar",
+        str(SAMPLE_RATE),
+        "-ac",
+        "1",
+        "-i",
+        "pipe:0",
+        "-af",
+        POSTPROCESS_FILTER,
+        "-f",
+        "s16le",
+        "-ar",
+        str(SAMPLE_RATE),
+        "-ac",
+        "1",
+        "pipe:1",
+    ]
+
+
+def postprocess_pcm(pcm, ffmpeg, timeout=POSTPROCESS_TIMEOUT):
+    command = _ffmpeg_command(ffmpeg)
+    try:
+        result = subprocess.run(
+            command,
+            input=pcm,
+            capture_output=True,
+            check=False,
+            timeout=timeout,
+        )
+    except FileNotFoundError:
+        raise RuntimeFailure(f"ffmpeg not found: {ffmpeg}") from None
+    except subprocess.TimeoutExpired:
+        raise RuntimeFailure(f"ffmpeg timed out after {timeout:g}s") from None
+    except OSError as exc:
+        raise RuntimeFailure(f"cannot run ffmpeg: {exc}") from None
+    if result.returncode != 0:
+        detail = result.stderr.decode("utf-8", "replace").strip()
+        suffix = f": {detail}" if detail else ""
+        raise RuntimeFailure(f"ffmpeg failed ({result.returncode}){suffix}")
+    if len(result.stdout) != len(pcm):
+        raise RuntimeFailure(
+            f"ffmpeg changed the PCM length: {len(pcm)} -> {len(result.stdout)} bytes"
+        )
+    return result.stdout
+
+
 def atomic_write(path, data):
     directory = os.path.dirname(os.path.abspath(path)) or "."
     tmp_path = None
@@ -760,6 +826,7 @@ def synthesize_to_file(text, output_path, config, env):
 
     silence = b"\x00" * round(SILENCE_SECONDS * SAMPLE_RATE) * 2
     pcm = silence.join(frames_list)
+    pcm = postprocess_pcm(pcm, env["ffmpeg"])
     atomic_write(output_path, encode_wav(pcm))
 
 
