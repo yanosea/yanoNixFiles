@@ -311,6 +311,7 @@ let
     pkgs.gh
     pkgs.gnupg
     pkgs.graphify
+    pkgs.docker
     pkgs.grok-build
     pkgs.python3
     yanoNixOsPower
