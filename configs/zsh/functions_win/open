@@ -1,11 +1,28 @@
 open() {
-  if [ $# != 1 ]; then
-    explorer.exe .
-  else
-    if [ -e $1 ]; then
-      cmd.exe /c start $(wslpath -w $1)
-    else
-      echo "open: $1 : No such file or directory"
+  if (( $# == 0 )); then
+    if ! command -v explorer.exe >/dev/null 2>&1; then
+      print -u2 -- "open: explorer.exe not found"
+      return 1
     fi
+    # explorer.exe often exits 1 even when it opens the folder
+    command explorer.exe . || true
+    return 0
   fi
+  local path win
+  for path in "$@"; do
+    if [[ ! -e $path ]]; then
+      print -u2 -- "open: $path: No such file or directory"
+      return 1
+    fi
+    if ! command -v wslpath >/dev/null 2>&1; then
+      print -u2 -- "open: wslpath not found"
+      return 1
+    fi
+    if ! command -v cmd.exe >/dev/null 2>&1; then
+      print -u2 -- "open: cmd.exe not found"
+      return 1
+    fi
+    win=$(wslpath -w -- "$path") || return 1
+    command cmd.exe /c start "" "$win" || return 1
+  done
 }

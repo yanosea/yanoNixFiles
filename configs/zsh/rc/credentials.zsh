@@ -2,28 +2,53 @@
 # credentials settings (sops-managed)
 #
 
+_credential_read() {
+  local file value
+  for file in "$@"; do
+    [[ -r $file && -s $file ]] || continue
+    value=$(<"$file")
+    [[ -n $value ]] || continue
+    print -r -- "$value"
+    return 0
+  done
+  return 1
+}
+
+_credential_names=()
+
+_load_credential() {
+  local name=$1
+  shift
+  _credential_names+=("$name")
+  [[ -n ${(P)name:-} ]] && return 0
+  local value
+  value=$(_credential_read "$@") || return 0
+  export "$name=$value"
+}
+
 # anthropic api
-export ANTHROPIC_API_KEY=$(cat $XDG_DATA_HOME/sops/ANTHROPIC_API_KEY 2>/dev/null || echo "")
+_load_credential ANTHROPIC_API_KEY "$XDG_DATA_HOME/sops/ANTHROPIC_API_KEY"
 # firecrawl api
-export FIRECRAWL_API_KEY=$(cat $XDG_DATA_HOME/sops/FIRECRAWL_API_KEY 2>/dev/null || echo "")
+_load_credential FIRECRAWL_API_KEY "$XDG_DATA_HOME/sops/FIRECRAWL_API_KEY"
 # openai api
-export OPENAI_API_KEY=$(cat $XDG_DATA_HOME/sops/OPENAI_API_KEY 2>/dev/null || echo "")
+_load_credential OPENAI_API_KEY "$XDG_DATA_HOME/sops/OPENAI_API_KEY"
 # openclaw gateway (the cli needs the same token the gateway is started with,
 # and sops-nix decrypts onto a ram disk, so fall back to the gateway's own copy)
-export OPENCLAW_GATEWAY_TOKEN=$(cat $XDG_DATA_HOME/sops/OPENCLAW_GATEWAY_TOKEN 2>/dev/null || cat $XDG_STATE_HOME/openclaw/secrets/OPENCLAW_GATEWAY_TOKEN 2>/dev/null || echo "")
+_load_credential OPENCLAW_GATEWAY_TOKEN \
+  "$XDG_DATA_HOME/sops/OPENCLAW_GATEWAY_TOKEN" \
+  "$XDG_STATE_HOME/openclaw/secrets/OPENCLAW_GATEWAY_TOKEN"
 # openrouter: deepseek and glm, then the premium agents' key with its own cap.
 # the management key stays a file, read only when an agent checks the account
-export OPENROUTER_API_KEY=$(cat $XDG_DATA_HOME/sops/OPENROUTER_API_KEY 2>/dev/null || echo "")
-export OPENROUTER_PREMIUM_API_KEY=$(cat $XDG_DATA_HOME/sops/OPENROUTER_PREMIUM_API_KEY 2>/dev/null || echo "")
+_load_credential OPENROUTER_API_KEY "$XDG_DATA_HOME/sops/OPENROUTER_API_KEY"
+_load_credential OPENROUTER_PREMIUM_API_KEY "$XDG_DATA_HOME/sops/OPENROUTER_PREMIUM_API_KEY"
 # spotify api
-export SPOTIFY_ID=$(cat $XDG_DATA_HOME/sops/SPOTIFY_ID 2>/dev/null || echo "")
-export SPOTIFY_REDIRECT_URI=$(cat $XDG_DATA_HOME/sops/SPOTIFY_REDIRECT_URI 2>/dev/null || echo "")
-export SPOTIFY_REFRESH_TOKEN=$(cat $XDG_DATA_HOME/sops/SPOTIFY_REFRESH_TOKEN 2>/dev/null || echo "")
-export SPOTIFY_SECRET=$(cat $XDG_DATA_HOME/sops/SPOTIFY_SECRET 2>/dev/null || echo "")
+_load_credential SPOTIFY_ID "$XDG_DATA_HOME/sops/SPOTIFY_ID"
+_load_credential SPOTIFY_REDIRECT_URI "$XDG_DATA_HOME/sops/SPOTIFY_REDIRECT_URI"
+_load_credential SPOTIFY_REFRESH_TOKEN "$XDG_DATA_HOME/sops/SPOTIFY_REFRESH_TOKEN"
+_load_credential SPOTIFY_SECRET "$XDG_DATA_HOME/sops/SPOTIFY_SECRET"
 # tavily api
-export TAVILY_API_KEY=$(cat $XDG_DATA_HOME/sops/TAVILY_API_KEY 2>/dev/null || echo "")
+_load_credential TAVILY_API_KEY "$XDG_DATA_HOME/sops/TAVILY_API_KEY"
 # trello api
-export TRELLO_KEY=$(cat $XDG_DATA_HOME/sops/TRELLO_KEY 2>/dev/null || echo "")
-export TRELLO_TOKEN=$(cat $XDG_DATA_HOME/sops/TRELLO_TOKEN 2>/dev/null || echo "")
-export TRELLO_USER=$(cat $XDG_DATA_HOME/sops/TRELLO_USER 2>/dev/null || echo "")
-
+_load_credential TRELLO_KEY "$XDG_DATA_HOME/sops/TRELLO_KEY"
+_load_credential TRELLO_TOKEN "$XDG_DATA_HOME/sops/TRELLO_TOKEN"
+_load_credential TRELLO_USER "$XDG_DATA_HOME/sops/TRELLO_USER"

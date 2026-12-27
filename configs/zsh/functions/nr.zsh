@@ -1,10 +1,7 @@
-alias nr="nix run nixpkgs\#"
-
-_nr_expand_and_accept() {
-  if [[ -n $BUFFER && ${${(z)BUFFER}[1]} == "nr" ]]; then
-    BUFFER="nix run nixpkgs\\#${BUFFER#nr }"
+nr() {
+  if (( $# == 0 )); then
+    print -u2 -- "usage: nr <package> [args...]"
+    return 2
   fi
-  zle .accept-line
+  nix run "nixpkgs#$1" "${@:2}"
 }
-
-zle -N accept-line _nr_expand_and_accept
