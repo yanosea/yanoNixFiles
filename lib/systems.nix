@@ -5,14 +5,12 @@ let
     "x86_64-linux"
     "aarch64-darwin"
   ];
-  # system-specific configurations
+  # system-specific configurations; the attribute name is the system
   systemConfigs = {
     "x86_64-linux" = {
-      system = "x86_64-linux";
       homePath = "/home";
     };
     "aarch64-darwin" = {
-      system = "aarch64-darwin";
       homePath = "/Users";
     };
   };
@@ -21,5 +19,5 @@ in
   # export configurations
   inherit supportedSystems;
   # helper function to get system config
-  getSystemConfig = system: systemConfigs.${system};
+  getSystemConfig = system: systemConfigs.${system} // { inherit system; };
 }
