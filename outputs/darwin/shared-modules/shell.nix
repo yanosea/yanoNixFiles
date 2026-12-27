@@ -4,6 +4,8 @@
   programs = {
     zsh = {
       enable = true;
+      # compinit comes from sheldon
+      enableGlobalCompInit = false;
     };
   };
 }

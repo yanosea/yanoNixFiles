@@ -30,6 +30,7 @@ in
       # home
       home = {
         packages = with pkgs; [
+          perl
           sheldon
           starship
           tmux
@@ -42,12 +43,16 @@ in
       programs = {
         direnv = {
           enable = true;
+          # configs/zsh/rc/tools.zsh is the only zsh hook
+          enableZshIntegration = false;
           nix-direnv = {
             enable = true;
           };
         };
         zsh = {
           enable = true;
+          # compinit comes from sheldon after zsh-completions fpath
+          enableCompletion = false;
           dotDir = "${config.xdg.configHome}/zsh";
           envExtra = ''source "$ZDOTDIR/env/init.zsh"'';
           initContent = ''source "$ZDOTDIR/rc/init.zsh"'';
