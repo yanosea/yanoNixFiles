@@ -30,13 +30,14 @@ local background_opacity = 0.8
 -- zellij active tab name tracking
 local zellij_tab_name = ""
 local last_zellij_tab_name = ""
+local last_zellij_poll = 0
 -- tab bar left
 wezterm.on("format-tab-title", function(tab, tabs)
-	local TAB_BAR_BG = "#2d353b"
-	local ACTIVE_TAB_BG = "#83c092"
-	local ACTIVE_TAB_FG = "#2d353b"
-	local NORMAL_TAB_BG = "#374247"
-	local NORMAL_TAB_FG = "#83c092"
+	local TAB_BAR_BG = "#4b565c"
+	local ACTIVE_TAB_BG = "#a7c080"
+	local ACTIVE_TAB_FG = "#3f4a50"
+	local NORMAL_TAB_BG = "#d3c6aa"
+	local NORMAL_TAB_FG = "#4a555b"
 	local background = NORMAL_TAB_BG
 	local foreground = NORMAL_TAB_FG
 	local is_first = tab.tab_id == tabs[1].tab_id
@@ -95,36 +96,50 @@ wezterm.on("format-tab-title", function(tab, tabs)
 end)
 -- tab bar right
 wezterm.on("update-status", function(window, _pane)
-	-- poll zellij for active tab/pane name
-	local ok, sessions = wezterm.run_child_process({ "zellij", "list-sessions", "--short", "--no-formatting" })
-	local session_name = ok and sessions:match("^(%S+)") or nil
-	if session_name then
-		local success, stdout = wezterm.run_child_process({ "zellij", "-s", session_name, "action", "dump-layout" })
-		if success then
-			local tab_name, pane_name, pane_cmd
-			for line in stdout:gmatch("[^\n]+") do
-				tab_name = tab_name or line:match('^%s*tab .*name="([^"]*)".*focus=true')
-				if not pane_name then
-					pane_name = line:match('^%s+pane .*name="([^"]*)".*focus=true')
-				end
-				if not pane_cmd then
-					local cmd = line:match('^%s+pane .*command="([^"]*)".*focus=true')
-					if cmd then
-						pane_cmd = Basename(cmd)
+	-- poll zellij for active tab/pane name, at most once per second
+	local now = os.time()
+	if now ~= last_zellij_poll then
+		last_zellij_poll = now
+		local ok, sessions = wezterm.run_child_process({ "zellij", "list-sessions", "--no-formatting" })
+		local session_name
+		if ok then
+			for line in sessions:gmatch("[^\n]+") do
+				if not line:match("%(EXITED") then
+					local name = line:match("^(%S+)")
+					if name then
+						session_name = name
 					end
 				end
 			end
-			local parts = { session_name }
-			if tab_name then
-				table.insert(parts, tab_name)
+		end
+		if session_name then
+			local success, stdout = wezterm.run_child_process({ "zellij", "-s", session_name, "action", "dump-layout" })
+			if success then
+				local tab_name, pane_name, pane_cmd
+				for line in stdout:gmatch("[^\n]+") do
+					tab_name = tab_name or line:match('^%s*tab .*name="([^"]*)".*focus=true')
+					if not pane_name then
+						pane_name = line:match('^%s+pane .*name="([^"]*)".*focus=true')
+					end
+					if not pane_cmd then
+						local cmd = line:match('^%s+pane .*command="([^"]*)".*focus=true')
+						if cmd then
+							pane_cmd = Basename(cmd)
+						end
+					end
+				end
+				local parts = { session_name }
+				if tab_name then
+					table.insert(parts, tab_name)
+				end
+				if pane_name then
+					table.insert(parts, pane_name)
+				end
+				if pane_cmd then
+					table.insert(parts, pane_cmd)
+				end
+				zellij_tab_name = table.concat(parts, " > ")
 			end
-			if pane_name then
-				table.insert(parts, pane_name)
-			end
-			if pane_cmd then
-				table.insert(parts, pane_cmd)
-			end
-			zellij_tab_name = table.concat(parts, " > ")
 		end
 	end
 	if zellij_tab_name ~= last_zellij_tab_name then
@@ -135,23 +150,23 @@ wezterm.on("update-status", function(window, _pane)
 		end
 	end
 	window:set_right_status(wezterm.format({
-		{ Foreground = { Color = "#d3c6aa" } },
-		{ Background = { Color = "#2d353b" } },
+		{ Foreground = { Color = "#f4e7ca" } },
+		{ Background = { Color = "#4b565c" } },
 		{ Text = "" },
-		{ Foreground = { Color = "#d3c6aa" } },
-		{ Background = { Color = "#2d353b" } },
+		{ Foreground = { Color = "#f4e7ca" } },
+		{ Background = { Color = "#4b565c" } },
 		{ Text = " " .. Basename(wezterm.home_dir) .. " " },
-		{ Foreground = { Color = "#374247" } },
-		{ Background = { Color = "#2d353b" } },
+		{ Foreground = { Color = "#d3c6aa" } },
+		{ Background = { Color = "#4b565c" } },
 		{ Text = "" },
-		{ Foreground = { Color = "#83c092" } },
-		{ Background = { Color = "#374247" } },
+		{ Foreground = { Color = "#4a555b" } },
+		{ Background = { Color = "#d3c6aa" } },
 		{ Text = " " .. wezterm.hostname() .. " " },
-		{ Foreground = { Color = "#83c092" } },
-		{ Background = { Color = "#374247" } },
+		{ Foreground = { Color = "#a7c080" } },
+		{ Background = { Color = "#d3c6aa" } },
 		{ Text = "" },
-		{ Foreground = { Color = "#2d353b" } },
-		{ Background = { Color = "#83c092" } },
+		{ Foreground = { Color = "#3f4a50" } },
+		{ Background = { Color = "#a7c080" } },
 		{ Text = " " .. wezterm.strftime("  %Y/%m/%d %H:%M:%S") .. " " },
 	}))
 end)
@@ -175,14 +190,14 @@ return {
 	color_scheme = "Everforest Dark (Gogh)",
 	colors = {
 		tab_bar = {
-			background = "#2d353b",
+			background = "#4b565c",
 			active_tab = {
-				bg_color = "#83c092",
-				fg_color = "#2d353b",
+				bg_color = "#a7c080",
+				fg_color = "#3f4a50",
 			},
 			inactive_tab = {
-				bg_color = "#343f44",
-				fg_color = "#83c092",
+				bg_color = "#d3c6aa",
+				fg_color = "#4a555b",
 			},
 		},
 	},
