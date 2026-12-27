@@ -2,6 +2,38 @@
 # abbreviations
 #
 
+# git branch prune
+gbp() {
+  local current
+  current=$(git rev-parse --abbrev-ref HEAD) || return 1
+  git branch --merged --format='%(refname:short)' | grep -vxF -- "$current" | xargs -r git branch -d
+}
+
+# git branch fzf
+gbf() {
+  local branch
+  branch=$(git branch -l | fzf | tr -d '* ') || return 0
+  [[ -n $branch ]] && git switch "$branch"
+}
+
+# git repository fzf
+grf() {
+  local dir
+  dir=$(ghq list -p | fzf) || return 0
+  [[ -n $dir ]] && builtin cd -- "$dir"
+}
+
+# jj bookmark fzf
+jbf() {
+  local bookmark
+  bookmark=$(jj bookmark list | fzf | awk '{print $1}') || return 0
+  [[ -n $bookmark ]] && jj new "$bookmark"
+}
+
+if ! command -v abbrev-alias >/dev/null 2>&1; then
+  return 0
+fi
+
 # alternatives
 ## cat alternative
 abbrev-alias cat="bat"
@@ -28,18 +60,10 @@ abbrev-alias fm="fzf-make"
 abbrev-alias fh="fzf-make history"
 abbrev-alias fr="fzf-make repeat"
 ## git/github
-### git branch prune
-abbrev-alias gbp='git branch --merged | grep -v "\* $(git rev-parse --abbrev-ref HEAD)" | grep -v "^\s*$" | xargs -r git branch -d'
 ### git hub dashboard
 abbrev-alias ghd="gh-dash"
-### git branch fzf
-abbrev-alias gbf='git switch $(git branch -l | fzf | tr -d "* ")'
-### git reposirory fzf
-abbrev-alias grf='cd $(ghq list -p | fzf)'
 ### git graph log
 abbrev-alias ggl="git log --graph --all --oneline --decorate"
-### jj bookmark fzf
-abbrev-alias jbf='jj new $(jj bookmark list | fzf | awk "{print \$1}")'
 ### jjui
 abbrev-alias ju="jjui"
 ### lazygit
@@ -55,12 +79,14 @@ abbrev-alias nvimdiff="nvim -d"
 abbrev-alias zl="zellij"
 
 # system management
-## systemctl-tui
-abbrev-alias st="systemctl-tui"
-## reboot
-abbrev-alias reboot="sudo systemctl reboot"
-## shutdown
-abbrev-alias shutdown="sudo systemctl poweroff"
+if [[ "$OS" = "Linux" ]]; then
+  ## systemctl-tui
+  abbrev-alias st="systemctl-tui"
+  ## reboot
+  abbrev-alias reboot="sudo systemctl reboot"
+  ## shutdown
+  abbrev-alias shutdown="sudo systemctl poweroff"
+fi
 
 # applications
 ## rtty terminal

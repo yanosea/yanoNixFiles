@@ -4,5 +4,6 @@
 
 # browser preference
 if [[ "$OS" = "Linux" ]] && [[ -z "${WSL_DISTRO_NAME:-}" ]]; then
-  export BROWSER="vivaldi"
+  : "${BROWSER:=vivaldi}"
+  export BROWSER
 fi

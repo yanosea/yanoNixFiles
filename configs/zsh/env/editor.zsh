@@ -3,13 +3,15 @@
 #
 
 # editor preference: nvim > vim > vi
-if command -v nvim >/dev/null 2>&1; then
-  export VISUAL="nvim"
-  export EDITOR="nvim"
-elif command -v vim >/dev/null 2>&1; then
-  export VISUAL="vim"
-  export EDITOR="vim"
-else
-  export VISUAL="vi"
-  export EDITOR="vi"
+if [[ -z ${EDITOR:-} && -z ${VISUAL:-} ]]; then
+  if (( $+commands[nvim] )); then
+    export EDITOR=nvim VISUAL=nvim
+  elif (( $+commands[vim] )); then
+    export EDITOR=vim VISUAL=vim
+  else
+    export EDITOR=vi VISUAL=vi
+  fi
 fi
+: "${EDITOR:=$VISUAL}"
+: "${VISUAL:=$EDITOR}"
+export EDITOR VISUAL

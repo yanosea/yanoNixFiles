@@ -2,8 +2,9 @@
 # path environment settings
 #
 
-# local bin path
-export PATH=$PATH:$HOME/.local/bin
+typeset -U path
+path+=("$HOME/.local/bin")
 
 # ghq
-export GHQ_ROOT="$HOME"/ghq
+: "${GHQ_ROOT:=$HOME/ghq}"
+export GHQ_ROOT

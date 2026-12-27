@@ -35,7 +35,7 @@ $git_branch\
 $git_status\
 $time\
 \n$character"""
-palette = "everforest"
+palette = "everforest_normal"
 
 [bun]
 format = '[[ $symbol ($version) ](fg:green bg:bg1)]($style)'
@@ -160,11 +160,32 @@ Macos = ""
 NixOS = ""
 Windows = ""
 
-[palettes.everforest]
-aqua = "#83c092"
+[palettes.everforest_insert]
+aqua = "#a7c080"
 bg0 = "#2d353b"
 bg1 = "#343f44"
 green = "#a7c080"
+text = "#d3c6aa"
+
+[palettes.everforest_normal]
+aqua = "#7fbbb3"
+bg0 = "#2d353b"
+bg1 = "#343f44"
+green = "#7fbbb3"
+text = "#d3c6aa"
+
+[palettes.everforest_replace]
+aqua = "#e69875"
+bg0 = "#2d353b"
+bg1 = "#343f44"
+green = "#e69875"
+text = "#d3c6aa"
+
+[palettes.everforest_visual]
+aqua = "#e67e80"
+bg0 = "#2d353b"
+bg1 = "#343f44"
+green = "#e67e80"
 text = "#d3c6aa"
 
 [perl]

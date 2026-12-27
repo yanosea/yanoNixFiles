@@ -3,15 +3,15 @@
 #
 
 # os detection
-export OS=$(uname)
-if [[ "$OS" = "Linux" ]]; then
-  if [[ -f /etc/os-release ]]; then
-    source /etc/os-release
-  fi
-fi
+case "${OSTYPE:-}" in
+  darwin*) OS=Darwin ;;
+  linux*) OS=Linux ;;
+  *) OS=$(uname 2>/dev/null) ;;
+esac
+export OS
 # xdg base directory specification
-export XDG_CONFIG_HOME=$HOME/.config
-export XDG_CACHE_HOME=$HOME/.cache
-export XDG_DATA_HOME=$HOME/.local/share
-export XDG_STATE_HOME=$HOME/.local/state
-
+: "${XDG_CONFIG_HOME:=$HOME/.config}"
+: "${XDG_CACHE_HOME:=$HOME/.cache}"
+: "${XDG_DATA_HOME:=$HOME/.local/share}"
+: "${XDG_STATE_HOME:=$HOME/.local/state}"
+export XDG_CONFIG_HOME XDG_CACHE_HOME XDG_DATA_HOME XDG_STATE_HOME

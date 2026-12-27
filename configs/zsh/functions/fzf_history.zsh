@@ -3,10 +3,10 @@ _fzf_history_with_delete() {
   local marked
   marked=$(command mktemp) || return 1
   # ctrl-d marks the entry numbers and hides them; the files are rewritten after fzf exits
-  FZF_CTRL_R_OPTS="${FZF_CTRL_R_OPTS-} --bind='ctrl-d:execute-silent(cat {+f1} >> $marked)+exclude-multi'" \
+  FZF_CTRL_R_OPTS="${FZF_CTRL_R_OPTS-} --bind='ctrl-d:execute-silent(cat {+f1} >> ${(q)marked})+exclude-multi'" \
     zle fzf-history-widget
   local ret=$?
-  [[ -s $marked ]] && _fzf_history_delete "$marked"
+  (( ret == 0 )) && [[ -s $marked ]] && _fzf_history_delete "$marked"
   command rm -f -- "$marked"
   return $ret
 }
@@ -14,22 +14,29 @@ zle -N _fzf_history_with_delete
 
 _fzf_history_delete() {
   zmodload -F zsh/parameter p:history
+  command -v perl >/dev/null 2>&1 || {
+    print -u2 -- "fzf_history: perl not found"
+    return 1
+  }
   local -a targets files
-  local n file
+  local n file text
   for n in ${(f)"$(<$1)"}; do
     n=${n%%[^0-9]*}
-    [[ -n $n ]] && (( $+history[$n] )) && targets+=("$history[$n]")
+    [[ -n $n ]] && (( $+history[$n] )) || continue
+    text=$history[$n]
+    (( ${targets[(Ie)$text]} )) || targets+=("$text")
   done
   (( $#targets )) || return 0
   files=("$HISTFILE")
   if (( $+functions[_per-directory-history-switch-context] )); then
-    if [[ $_per_directory_history_is_global == true ]]; then
+    if [[ ${_per_directory_history_is_global-} == true ]]; then
       _per-directory-history-file "$PWD"
-      files+=("$REPLY")
+      [[ -n $REPLY ]] && files+=("$REPLY")
     else
-      files+=("$_per_directory_history_global_history")
+      [[ -n ${_per_directory_history_global_history-} ]] && files+=("$_per_directory_history_global_history")
     fi
   fi
+  files=("${(@u)files}")
   for file in "${files[@]}"; do
     [[ -f $file ]] || continue
     (
@@ -39,6 +46,7 @@ _fzf_history_delete() {
       HISTFILE=
       SAVEHIST=0
       # event numbers equal record ordinals right after fc -p, so collect ordinals whose text matches
+      # (an unmarked duplicate of the same command in the same file is also removed)
       local -a ordinals
       local i
       for i in {1..$#history}; do
@@ -61,10 +69,6 @@ _fzf_history_delete() {
   # reload the shown list so the deleted entries leave memory too
   if (( $+functions[_per-directory-history-switch-context] )); then
     _per-directory-history-switch-context "$HISTFILE"
-  else
-    local histsize=$HISTSIZE savehist=$SAVEHIST
-    fc -AI
-    SAVEHIST=0
-    fc -p "$HISTFILE" $histsize $savehist
   fi
+  # without per-directory-history, the in-memory list still shows deleted entries until the shell restarts
 }

@@ -4,20 +4,29 @@ shell = "zsh"
 github = "romkatv/zsh-defer"
 
 [templates]
-defer = '{% for file in files %}zsh-defer source "{{ file }}"{% endfor %}'
+defer = '{% for file in files %}zsh-defer source "{{ file }}";{% endfor %}'
 fpath_comp = 'fpath=("{{ dir }}/completions" $fpath)'
+
+[plugins.zsh-completions]
+github = "zsh-users/zsh-completions"
+apply = ["fpath_comp", "source"]
 
 [plugins.compinit]
 inline = "autoload -Uz compinit && compinit -d $XDG_STATE_HOME/zsh/.zcompdump"
 
+[plugins.fzf-tab]
+github = "Aloxaf/fzf-tab"
+
+[plugins.forgit]
+github = "wfxr/forgit"
+use = ["forgit.plugin.zsh"]
+apply = ["source"]
+
 [plugins.starship]
 inline = "eval \"$(starship init zsh)\""
 
-[plugins.zsh-vim-mode]
+[plugins.zsh-vi-mode]
 github = "jeffreytse/zsh-vi-mode"
-
-[plugins.zsh-vi-man]
-github = "TunaCuma/zsh-vi-man"
 
 [plugins.zsh-autosuggestions]
 github = "zsh-users/zsh-autosuggestions"
@@ -27,13 +36,8 @@ apply = ["defer"]
 [plugins.zsh-abbrev-alias]
 github = "momo-lab/zsh-abbrev-alias"
 
-[plugins.zsh-completions]
-github = "zsh-users/zsh-completions"
-apply = ["fpath_comp", "defer"]
-
 [plugins.per-directory-history]
 github = "jimhester/per-directory-history"
-apply = ["defer"]
 
 [plugins.zoxide]
 inline = "zsh-defer eval \"$(zoxide init zsh)\""
@@ -43,3 +47,6 @@ inline = "zsh-defer eval \"$(pyenv init -)\""
 
 [plugins.zsh-syntax-highlighting]
 github = "zsh-users/zsh-syntax-highlighting"
+
+[plugins.zsh-history-substring-search]
+github = "zsh-users/zsh-history-substring-search"
