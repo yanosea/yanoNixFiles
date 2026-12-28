@@ -36,11 +36,11 @@ let
     ask_grok() {
       # --foreground keeps grok in our process group so kill 0 reaches it.
       # it only times out grok itself, so write to a file rather than a
-      # pipe a leftover child could hold open. the fast model at low effort
-      # returns the same links in a fraction of the time and usage of the
-      # xhigh default, and matches what the agents use in chat
+      # pipe a leftover child could hold open. leave the model to grok's
+      # default so a renamed model cannot break feeds; low effort keeps the
+      # same links and matches what the agents use in chat
       local rc=0
-      timeout --foreground -k 30 "$FEEDS_GROK_TIMEOUT" grok -p "$1" --model grok-4.7-build-fast --reasoning-effort low --output-format json --cwd "$2" </dev/null >"$2.json" || rc=$?
+      timeout --foreground -k 30 "$FEEDS_GROK_TIMEOUT" grok -p "$1" --reasoning-effort low --output-format json --cwd "$2" </dev/null >"$2.json" || rc=$?
       # one line per call (retries too) so the usage of a run can be summed:
       # time, run, exit code, cost in USD, total tokens
       jq -rn --arg t "$(date '+%F %T')" --arg run "$stamp" --arg rc "$rc" '
