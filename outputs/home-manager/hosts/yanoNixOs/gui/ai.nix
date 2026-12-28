@@ -54,9 +54,39 @@ in
       claude-desktop
       comfyui
       dshDesktop
+      gst_all_1.gst-libav
+      gst_all_1.gst-plugins-bad
+      gst_all_1.gst-plugins-base
+      gst_all_1.gst-plugins-good
+      gst_all_1.gst-plugins-ugly
+      gst_all_1.gstreamer
       invokeai
+      libGL
+      libX11
+      libXcursor
+      libXext
+      libXi
+      libXrandr
+      libglvnd
+      libxcb
+      libxkbcommon
       opencode2-desktop
+      wayland
     ];
+    sessionVariables = {
+      # aistudio's GUI plays video with GStreamer when run outside its nix-shell
+      GST_PLUGIN_SYSTEM_PATH_1_0 = lib.makeSearchPath "lib/gstreamer-1.0" (
+        with pkgs.gst_all_1;
+        [
+          gst-libav
+          gst-plugins-bad
+          gst-plugins-base
+          gst-plugins-good
+          gst-plugins-ugly
+          gstreamer
+        ]
+      );
+    };
     file = {
       ".local/bin/start-comfyui" = {
         executable = true;
