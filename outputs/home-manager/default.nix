@@ -5,43 +5,37 @@ let
   inherit (lib) mkHomeManagerConfiguration getSystemConfig;
   overlays = import ../../overlays inputs;
 
-  # host configurations mapping
+  # the system each os type builds for
+  systemsByOs = {
+    darwin = "aarch64-darwin";
+    nixos = "x86_64-linux";
+  };
+
+  # host configurations mapping: the os type each host runs
   hostConfigs = {
-    yanoNixOs = {
-      system = "x86_64-linux";
-      osType = "nixos";
-    };
-    yanoNixOsWsl = {
-      system = "x86_64-linux";
-      osType = "nixos";
-    };
-    yanoMac = {
-      system = "aarch64-darwin";
-      osType = "darwin";
-    };
-    yanoMacBook = {
-      system = "aarch64-darwin";
-      osType = "darwin";
-    };
+    yanoNixOs = "nixos";
+    yanoNixOsWsl = "nixos";
+    yanoMac = "darwin";
+    yanoMacBook = "darwin";
   };
 
   # helper function to create home-manager configuration
   mkHostHomeConfig =
-    hostname: hostConfig:
+    hostname: osType:
     let
-      systemConfig = getSystemConfig hostConfig.system;
+      systemConfig = getSystemConfig systemsByOs.${osType};
     in
     mkHomeManagerConfiguration {
       modules = [
         ./shared-modules
-        ../${hostConfig.osType}/${hostname}/home.nix
+        ../${osType}/${hostname}/home.nix
       ];
       inherit hostname username overlays;
       inherit (systemConfig) system homePath;
     };
 in
 # generate configurations for all hosts
-inputs.nixpkgs.lib.mapAttrs' (hostname: hostConfig: {
+inputs.nixpkgs.lib.mapAttrs' (hostname: osType: {
   name = "${username}@${hostname}";
-  value = mkHostHomeConfig hostname hostConfig;
+  value = mkHostHomeConfig hostname osType;
 }) hostConfigs
