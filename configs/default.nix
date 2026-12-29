@@ -405,6 +405,10 @@ let
               cwd = config.home.homeDirectory;
               pool = true;
             };
+            # browser-use also speaks 2026-07-28; pin it to skip the discover probe
+            "browser-use" = mcpServers."browser-use" // {
+              protocol = "2026-07-28";
+            };
             # serena speaks 2026-07-28; pin it so the discover probe is skipped
             serena = mcpServers.serena // {
               protocol = "2026-07-28";

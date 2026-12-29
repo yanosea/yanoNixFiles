@@ -1,5 +1,5 @@
 # nixos virtualisation module
-{ lib, ... }:
+{ lib, pkgs, ... }:
 {
   # virtualisation
   virtualisation = {
@@ -17,9 +17,17 @@
   # Disable the global autostart and start it explicitly from the real
   # user's Hyprland session instead (see configs/hypr/hyprland.lua).
   systemd = {
+    services = {
+      docker = {
+        # dockerd prefers nft and warns when the unit PATH lacks it
+        path = [ pkgs.nftables ];
+      };
+    };
     user = {
       services = {
         docker = {
+          # dockerd prefers nft and warns when the unit PATH lacks it
+          path = [ pkgs.nftables ];
           wantedBy = lib.mkForce [ ];
         };
       };
