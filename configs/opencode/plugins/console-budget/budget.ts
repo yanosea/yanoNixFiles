@@ -36,8 +36,7 @@ export function parsePolicies(body: unknown): Budget {
   return { state: "ok", service: rule(service)!, ...(workspace ? { workspace: rule(workspace) } : {}) }
 }
 
-// usage/* counts are decimal strings and costs microcents, $1 = 1e8 (opencode-quota 5.0.3
-// lib/opencode-zen.js).
+// usage/* counts are decimal strings and costs microcents, $1 = 1e8.
 const count = (value: unknown) => typeof value === "string" && /^\d+$/.test(value) ? Number(value) : undefined
 const usage = (item: any): Usage | undefined => {
   const requests = count(item?.totalRequests), micro = count(item?.totalCostMicroCents)
@@ -91,8 +90,8 @@ export function formatBudget(budget: Budget, now: Date) {
   ]
 }
 
-// Same headers as opencode-quota 5.0.3 lib/opencode-console-auth.js consoleHeaders. Cloudflare
-// rejects some user agents with error 1010, so name one.
+// Same headers as opencode-quota's consoleHeaders. Cloudflare rejects some user
+// agents with error 1010, so name one.
 class HttpError extends Error {
   constructor(readonly status: number) {
     super(`HTTP ${status}`)

@@ -606,7 +606,7 @@ let
     );
   };
   # dsh and dsh-code take one dsh-mcp-client row per server in a patch layer;
-  # on-demand loading keeps two dozen servers out of every prompt
+  # on-demand loading keeps the declared MCP servers out of every prompt
   dshPatch = pkgs.writeText "dsh-cordis.patch.yml" (
     builtins.readFile ./dsh/cordis.patch.yml
     + "- "

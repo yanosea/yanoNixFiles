@@ -11,7 +11,7 @@
 
 set -uo pipefail
 
-# keep any claude call on the subscription login; the sops api key would bill per token
+# keep any claude call off the sops api key, which bills per token
 unset ANTHROPIC_API_KEY
 
 MCP_SERVERS_JSON="${HOME}/.agents/mcp-servers.json"

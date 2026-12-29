@@ -1,4 +1,4 @@
-// OpenCode 2.0.32 plugin. Runs the session-start chores of the other agent clis,
+// OpenCode plugin. Runs the session-start chores of the other agent clis,
 // detached, so a session never waits on them or sees their output.
 import { Plugin } from "@opencode/plugin"
 import { spawn } from "node:child_process"

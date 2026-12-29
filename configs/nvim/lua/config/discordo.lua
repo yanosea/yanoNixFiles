@@ -15,7 +15,7 @@ if not is_discordo_available() then
 end
 -- define module
 local M = {}
--- layout ratios, shared with the other agent tui wrappers
+-- layout ratios, shared with the other terminal wrappers
 local config = require("utils.agent_layout")
 -- store window references and state
 M._windows = {

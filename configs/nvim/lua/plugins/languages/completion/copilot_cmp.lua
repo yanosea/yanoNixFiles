@@ -5,7 +5,7 @@ return {
 		dependencies = { "zbirenbaum/copilot.lua" },
 		lazy = true,
 		event = { "InsertEnter", "CmdlineEnter" },
-		-- disable copilot-cmp when monthly limit is reached
+		-- enabled unless vim.g.copilot_enabled is explicitly false
 		enabled = vim.g.copilot_enabled ~= false,
 		config = function()
 			-- copilot-cmp config

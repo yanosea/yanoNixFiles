@@ -1,4 +1,4 @@
-// Native OpenClaw 2026.11.6 hook. Shutdown, reboot, hibernate and suspend of
+// Native OpenClaw hook. Shutdown, reboot, hibernate and suspend of
 // yanoNixOs from an agent wait for a fresh approval in discord; waking it
 // (`on`) needs none.
 type Event = { toolName?: unknown; params?: Record<string, unknown> }

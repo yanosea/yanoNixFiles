@@ -96,7 +96,7 @@
         };
       };
     };
-    # llm-agents (claude-code, codex, grok)
+    # llm-agents (agent CLIs and related packages)
     # no nixpkgs follows: it would miss the numtide binary cache
     llm-agents = {
       url = "github:numtide/llm-agents.nix";

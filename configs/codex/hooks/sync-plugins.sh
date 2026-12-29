@@ -9,8 +9,7 @@
 # Outdated plugins are re-added: codex has no update subcommand.
 #
 # `codex plugin add`/`remove` record the result in config.toml itself, so this
-# only works while that file is writable. Once it becomes a Nix-managed store
-# symlink the `[plugins."<id>"]` tables have to be generated instead.
+# relies on config.toml being copied writable by activation.
 
 set -uo pipefail
 

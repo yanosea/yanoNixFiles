@@ -99,8 +99,8 @@ if stale:
     f"{len(stale)} claude model tier pin(s) are behind the current release:\n"
     + "\n".join(lines)
     + "\n\nlib/ai-models.nix holds the tier list that drives all of these: the "
-    "`opusplan` slots in the generated claude settings, the subagent pin, and "
-    "openclaw's `model.primary`. Ask the user (in Japanese) whether to move "
+    "`opusplan` slots in the generated claude settings and the subagent pin. "
+    "Ask the user (in Japanese) whether to move "
     "each tier to the newer id. Every user-facing part of that exchange -- the "
     "chat text and any AskUserQuestion labels/descriptions -- must be in "
     "Japanese; lib/ai-models.nix itself stays English-only, so keep its "

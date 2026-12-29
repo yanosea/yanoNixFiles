@@ -10,7 +10,7 @@ const agents = Object.fromEntries(readdirSync(join(root, "agents")).map((file) =
   return [file.replace(/\.md$/, ""), (Bun.YAML.parse(front) as { permissions?: Rule[] }).permissions ?? []]
 }))
 
-// opencode 2.4.5's wildcard match and rule order: agent rules follow the
+// opencode's wildcard match and rule order: agent rules follow the
 // global ones, the action is matched like the resource, the last match wins,
 // no match asks, and any denied subcommand denies the whole command.
 function matches(value: string, pattern: string) {

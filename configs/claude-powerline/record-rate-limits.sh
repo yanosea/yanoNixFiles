@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # record-rate-limits.sh - Claude Code statusline: save the rate_limits of the
-# payload where other tools can read them (the openclaw agents check them before
-# heavy work), then hand the payload unchanged to claude-powerline.
+# payload where other tools can read them (the claude-limits skill reads this
+# copy), then hand the payload unchanged to claude-powerline.
 
 set -uo pipefail
 

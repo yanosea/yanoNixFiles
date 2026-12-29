@@ -64,7 +64,7 @@ REMINDER = (
     "Search summaries alone are not evidence. This reminder does not prove that "
     "research happened."
 )
-# openclaw runs have no plan, handover or delegate, so they get only the research part
+# openclaw's interactive runs get the short research reminder; other harnesses get the full one
 OPENCLAW_REMINDER = (
     "Before answering with facts that change, such as versions, prices or tool "
     "behaviour, search the web and read the official source bodies. Search "

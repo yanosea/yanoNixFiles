@@ -27,7 +27,7 @@ default_subagent_model = "gpt-6.1-sol"
 default_subagent_reasoning_effort = "high"
 
 [features]
-# on by default in 0.153.4, pinned explicitly so a default flip cannot kill the hooks
+# pinned explicitly so a default flip cannot kill the hooks
 hooks = true
 multi_agent = true
 # enabled deliberately to retain useful context between sessions
@@ -41,7 +41,7 @@ max_context_tokens = 10000
 [tui]
 # everforest dark medium, the palette the rest of this repo uses
 theme = "everforest-dark"
-# trimmed from the full 29: codex has no wrap option, so the line is clipped
+# trimmed: codex has no wrap option, so the line is clipped
 # at terminal width and everything past it is simply lost. Ordered like the
 # claude-powerline lines: directory, git, cost, context, limits, model, version
 status_line = [

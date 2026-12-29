@@ -1,4 +1,4 @@
-// OpenCode 2.4.5 server half. The keys live in the server's environment, so the
+// OpenCode server half. The keys live in the server's environment, so the
 // TUI asks here over RPC, as console-budget does.
 import { Plugin } from "@opencode/plugin"
 import { fetchStatus, formatStatus, StatusRpc } from "./budget.ts"

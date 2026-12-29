@@ -84,8 +84,7 @@ if not stale and not gone and not fresh:
 where = (
     "configs/codex/config.toml in the yanoNixFiles repository holds these pins "
     "(`model` for the main agent, `[agents] default_subagent_model` for "
-    "subagents). The same ids are repeated in configs/opencode/opencode.jsonc "
-    "(the `openai` provider block), so move those along with them."
+    "subagents)."
 )
 
 sections = []

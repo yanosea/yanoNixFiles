@@ -315,8 +315,8 @@ inputs: [
       grok-build = llm-agents.grok;
       # opencode 2; llm-agents names the binary opencode2 so it can sit beside
       # v1, and nothing here keeps v1. the shell exports api keys for other
-      # tools; dropped here, opencode (and the service it spawns) stays on the
-      # subscription logins instead of billing the api. opencode is the main cli,
+      # tools; dropped here so opencode (and the service it spawns) does not
+      # fall back to the Anthropic or OpenAI API keys. opencode is the main cli,
       # so its fallbacks to the claude code CLAUDE.md and .claude/skills are off
       opencode =
         prev.runCommand "opencode-${llm-agents.opencode2.version}"

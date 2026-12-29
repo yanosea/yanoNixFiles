@@ -18,7 +18,7 @@
       grok-build
       graphify
       kiro-cli
-      # yanoMac builds its own (programs.openclaw.package) with discord bundled
+      # yanoMac builds its own in hosts/yanoMac/cli/openclaw.nix with discord bundled
       # cli only, so leave out the darwin app bundle
       (lib.lowPrio (openclaw.override { openclaw-app = null; }))
       opencode
