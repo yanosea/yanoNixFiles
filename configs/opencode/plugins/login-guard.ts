@@ -1,4 +1,4 @@
-// OpenCode 2.0.32 plugin: once per session, name the logins that no longer work.
+// OpenCode plugin: once per session, name the logins that no longer work.
 // A notice is a courtesy, so every failure path stays silent instead of blocking the prompt.
 import { Plugin } from "@opencode/plugin"
 

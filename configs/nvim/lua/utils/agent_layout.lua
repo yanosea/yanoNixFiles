@@ -1,4 +1,4 @@
--- shared split ratios for the agent tui wrappers in lua/config
+-- shared split ratios for the terminal wrappers in lua/config
 local M = {}
 
 -- window split ratio (right pane width against the whole editor)

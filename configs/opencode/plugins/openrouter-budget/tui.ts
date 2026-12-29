@@ -1,4 +1,4 @@
-// OpenCode 2.4.5 TUI half: one sidebar block fed by server.ts over RPC. Written without
+// OpenCode TUI half: one sidebar block fed by server.ts over RPC. Written without
 // JSX, like console-budget/tui.ts, so no Solid transform is needed.
 import { Plugin } from "@opencode/plugin/tui"
 import { createComponent, createElement, effect, insert, setProp } from "@opentui/solid"

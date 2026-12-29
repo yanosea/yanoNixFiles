@@ -1,4 +1,4 @@
-// OpenCode 2.0.32 Effect plugin. Keeps the premium-model agents behind a
+// OpenCode Effect plugin. Keeps the premium-model agents behind a
 // fresh approval and blocks subagent model overrides (anomalyco/opencode#51071).
 import { Plugin } from "@opencode/plugin/effect"
 // The host exposes @opencode/plugin and effect, not @opencode/schema.

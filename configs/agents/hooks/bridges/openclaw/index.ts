@@ -1,6 +1,4 @@
-// Native OpenClaw hooks. yanoMac pins the input to 2026.9.5 (openclaw-pin-lock.sh);
-// the committed lock has 2026.10.4, and both accept the results below.
-// Only explicit interactive loops may revise.
+// Native OpenClaw hooks. Only explicit interactive loops may revise.
 import { execFile } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { homedir } from "node:os"

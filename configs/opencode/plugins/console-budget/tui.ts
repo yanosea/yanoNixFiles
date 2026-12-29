@@ -1,5 +1,5 @@
-// OpenCode 2.0.32 TUI half: two sidebar blocks fed by server.ts over RPC. Written without JSX,
-// in the compiled form opencode-quota 5.0.3 ships (dist/tui.js), so no Solid transform is needed.
+// OpenCode TUI half: two sidebar blocks fed by server.ts over RPC. Written without JSX,
+// so no Solid transform is needed.
 import { Plugin } from "@opencode/plugin/tui"
 import { createComponent, createElement, effect, insert, setProp } from "@opentui/solid"
 import { createSignal, onCleanup } from "solid-js"

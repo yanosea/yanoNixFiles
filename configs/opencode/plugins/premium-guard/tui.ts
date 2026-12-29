@@ -1,4 +1,4 @@
-// OpenCode 2.0.32 TUI half: puts the premium-guard text above the permission prompt. Written
+// OpenCode TUI half: puts the premium-guard text above the permission prompt. Written
 // without JSX, like console-budget/tui.ts, so no Solid transform is needed.
 import { Plugin } from "@opencode/plugin/tui"
 import { createComponent, createElement, effect, insert, setProp } from "@opentui/solid"

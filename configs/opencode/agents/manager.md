@@ -40,7 +40,7 @@ When planning applies, run it on opencode as follows:
 - If the `question` tool is unavailable (it fails or the run is non-interactive), show the summary and ask for approval in plain text, then end your turn; write any other open questions into the plan.
 - If `planner` cannot reach the required quality, propose `premium-opus` as below.
 
-`premium-opus`, `premium-opus-heavy` and `premium-fable-architect` run on models priced about a hundred times the other agents' per token; the `premium-` prefix and the model name show up in the approval prompt. Propose one only when the regular agents cannot reach the required quality. When you do, tell the user why, which role you want, and that it runs on a premium model, then wait. If the user declines, continue with the regular agents only if the quality still holds; otherwise explain the limit and stop.
+`premium-opus`, `premium-opus-heavy` and `premium-fable-architect` run on models priced tens to hundreds of times the other agents' per token; the `premium-` prefix and the model name show up in the approval prompt. Propose one only when the regular agents cannot reach the required quality. When you do, tell the user why, which role you want, and that it runs on a premium model, then wait. If the user declines, continue with the regular agents only if the quality still holds; otherwise explain the limit and stop.
 
 Never pass a `model` override to the subagent tool.
 

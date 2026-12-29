@@ -1,4 +1,4 @@
-// Native OpenClaw 2026.9.5 hook. The openclaw counterpart of the opencode
+// Native OpenClaw hook. The openclaw counterpart of the opencode
 // premium-guard (configs/opencode/plugins/premium-guard): a premium helper runs
 // only after a fresh approval in discord, and model overrides are refused.
 type Event = { toolName?: unknown; params?: Record<string, unknown> }
@@ -6,7 +6,7 @@ type API = {
   on: (event: string, callback: (event: Event) => Promise<unknown>, options?: { priority?: number }) => void
 }
 
-// By role suffix, so main-* and dev-* share them (openclaw.nix helperRoles).
+// By role suffix, so main-* and dev-* share them (openclaw.seed.json agents.entries).
 export const PREMIUM: Record<string, { model: string; role: string }> = {
   "premium-opus": { model: "openrouter-premium/anthropic/claude-opus-5.5", role: "planning and review, never edits" },
   "premium-opus-heavy": { model: "openrouter-premium/anthropic/claude-opus-5.5", role: "heavy implementation" },
@@ -35,8 +35,8 @@ export function decide(event: Event) {
     const role = Object.keys(PREMIUM).sort((a, b) => b.length - a.length).find((key) => agent.endsWith(`-${key}`))
     if (!role) return undefined
     return {
-      // A child inherits the caller's thinking, which may be none; opus 5.5
-      // and fable 5.2 reject disabled thinking, so a premium child thinks high.
+      // A child inherits the caller's thinking, which may be none, so a
+      // premium child thinks high.
       params: { ...params, thinking: params.thinking || "high" },
       requireApproval: {
         title: clip(`Premium agent: ${agent}`, 80),

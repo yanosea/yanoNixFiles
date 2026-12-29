@@ -1,4 +1,4 @@
-// OpenCode 2.4.5 Effect plugin. execute.before denies via native Tool.Error.
+// OpenCode Effect plugin. execute.before denies via native Tool.Error.
 import { Plugin } from "@opencode/plugin/effect"
 // The host exposes @opencode/plugin and effect, not @opencode/schema.
 // This public re-export resolves to the host's exact native Tool.Error class.

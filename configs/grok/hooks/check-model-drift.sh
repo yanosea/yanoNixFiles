@@ -72,8 +72,8 @@ if not gone and not fresh:
 
 where = (
     "configs/grok/config.toml in the yanoNixFiles repository pins it as "
-    "`[models] default`, and configs/opencode/opencode.jsonc repeats it as the "
-    "top-level `model` (`xai/<id>`), so move both together."
+    "`[models] default`, and openclaw's modelPolicy allow list names "
+    "xai/grok-4.7, so move them together."
 )
 
 sections = []

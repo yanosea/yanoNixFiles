@@ -4,7 +4,7 @@ let
   # release of each tier, but `ANTHROPIC_DEFAULT_*_MODEL` rejects an alias and
   # takes a full id only, so the current id of each tier is pinned here.
   # check-model-drift.sh reports at session start when a tier has a newer one.
-  # fable is left out: on pro it can bill to usage credits instead of the plan
+  # fable is left out
   tiers = [
     {
       name = "opus";

@@ -1,5 +1,5 @@
-// OpenCode 2.0.32 server half. Only the server can read logins (the TUI binds none, see
-// opencode-quota 5.0.3 lib/opencode-auth.js), so the TUI asks here over RPC.
+// OpenCode server half. Only the server can read logins (the TUI binds none), so the TUI asks
+// here over RPC.
 import { Plugin } from "@opencode/plugin"
 import { BudgetRpc, fetchBudget, formatBudget, INTEGRATION, type Budget } from "./budget.ts"
 
