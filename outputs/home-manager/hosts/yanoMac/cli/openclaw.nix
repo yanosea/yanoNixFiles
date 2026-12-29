@@ -88,15 +88,16 @@ let
   # override moves it
   # main and dev run the same manager model, and a session may switch to
   # grok on the supergrok login (models.providers.xai) with `/model`
-  # openrouter's provider routing per model, as opencode.jsonc sets it. only,
-  # not order: order turns off sticky routing and with it the prompt cache
+  # openrouter's provider routing per model, as opencode.jsonc sets it. 1214
+  # sorts by price with fp8 and zdr; glm uses fireworks flex. sort keeps
+  # sticky routing and the prompt cache; order turns it off
   # the xai login also turns these on, and they call api.x.ai, the separately
   # billed console, rather than the supergrok proxy. web_search stays:
   # tools.web.search pins it to parallel-free
   secretKeys = [
     # deepseek and glm, capped by month on openrouter
     "OPENROUTER_API_KEY"
-    # the premium helpers' own key, with its own cap and guardrail
+    # the premium helpers' own key, with its own cap
     "OPENROUTER_PREMIUM_API_KEY"
     "OPENCLAW_DISCORD_BOT_TOKEN"
     "OPENCLAW_DISCORD_CHANNEL_ID"

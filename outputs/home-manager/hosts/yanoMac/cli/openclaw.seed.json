@@ -38,9 +38,11 @@
         "openrouter/deepseek/deepseek-v4.1-flash-1214": {
           "params": {
             "provider": {
-              "only": [
-                "fireworks"
-              ]
+              "quantizations": [
+                "fp8"
+              ],
+              "sort": "price",
+              "zdr": true
             }
           }
         },

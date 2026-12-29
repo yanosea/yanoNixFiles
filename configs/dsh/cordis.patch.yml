@@ -4,11 +4,12 @@
 # providers are declared here rather than in Settings -> Models.
 # openrouter is a built-in pi-ai provider that reads OPENROUTER_API_KEY, which
 # credentials.zsh exports from sops. dsh refuses compat.openRouterRouting and
-# service_tier, so the guardrail's provider allowlist (fireworks) and default
-# routing pick the provider instead of opencode's only, and reviewer runs on
-# fireworks' standard lane rather than flex. the installed catalog lacks
-# deepseek-v4.1-flash-1214 and openrouter is mixed-protocol, so 1214 needs its
-# own openai-completions route (still the same key and OpenRouter endpoint)
+# service_tier, so it sends no provider routing. the OpenRouter workspace
+# default provider sort is price, so both 1214 and glm use price-first default
+# routing: no fireworks pin, no flex, no fp8 filter and no zdr. the installed
+# catalog lacks deepseek-v4.1-flash-1214 and openrouter is mixed-protocol, so
+# 1214 still needs its own openai-completions route (still the same key and
+# OpenRouter endpoint)
 - id: llm-pi-ai
   config:
     providers:

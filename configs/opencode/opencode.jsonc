@@ -10,22 +10,23 @@
   // the console sign-in only serves go until it lapses; its pay-as-you-go
   // models stay hidden
   "policies": [{ "action": "provider.use", "resource": "opencode", "effect": "deny" }],
-  // every model.body reaches openrouter's provider routing. only, not order:
-  // order turns off sticky routing and with it the prompt cache. each model
-  // pins the endpoint with the cheaper cache_read and output; service_tier
-  // flex is fireworks' low-priority lane
+  // every model.body reaches openrouter's provider routing. 1214 sorts by
+  // price with fp8 and zdr; Safety Retention endpoints stay eligible because
+  // account privacy is not zdr-only. sort keeps sticky routing and with it
+  // the prompt cache; order turns it off. glm stays pinned to fireworks, and
+  // service_tier flex is fireworks' low-priority lane
   "providers": {
     "openrouter": {
       "models": {
         "deepseek/deepseek-v4.1-flash-1214": {
-          "body": { "provider": { "only": ["fireworks"] } }
+          "body": { "provider": { "quantizations": ["fp8"], "sort": "price", "zdr": true } }
         },
         "z-ai/glm-5.3-flash": {
           "body": { "provider": { "only": ["fireworks"] }, "service_tier": "flex" }
         }
       }
     },
-    // a second key from sops with its own monthly cap and guardrail, exported
+    // a second key from sops with its own monthly cap, exported
     // by zsh (configs/zsh/rc/credentials.zsh) and the background service
     "openrouter-premium": {
       "name": "OpenRouter Premium",
@@ -53,7 +54,7 @@
     "build": { "disabled": true },
     "plan": { "disabled": true },
     "general": { "disabled": true },
-    // unset, opencode picks the provider's small model by itself
+    // title is pinned to 1214
     "title": { "model": "openrouter/deepseek/deepseek-v4.1-flash-1214" }
   },
   // a long tool result is resent on every later turn; the cut keeps its file
