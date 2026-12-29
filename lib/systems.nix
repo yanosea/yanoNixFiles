@@ -1,10 +1,5 @@
 # system configurations
 let
-  # supported systems with their default configurations
-  supportedSystems = [
-    "x86_64-linux"
-    "aarch64-darwin"
-  ];
   # system-specific configurations; the attribute name is the system
   systemConfigs = {
     "x86_64-linux" = {
@@ -14,6 +9,8 @@ let
       homePath = "/Users";
     };
   };
+  # supported systems are exactly the keys of systemConfigs
+  supportedSystems = builtins.attrNames systemConfigs;
 in
 {
   # export configurations
