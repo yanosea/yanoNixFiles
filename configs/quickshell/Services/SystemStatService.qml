@@ -10,7 +10,7 @@ Singleton {
     id: root
 
     // Configuration
-    property int sleepDuration: 1000
+    property int sleepDuration: 2000
 
     // Public values
     property real cpuUsage: 0
@@ -68,8 +68,7 @@ Singleton {
             dfProcess.running = true;
 
             // Run GPU monitoring
-            gpuUsageProcess.running = true;
-            gpuTempProcess.running = true;
+            gpuProcess.running = true;
 
             updateCpuTemperature();
         }
@@ -414,28 +413,20 @@ Singleton {
     // GPU monitoring using nvidia-smi
     // Triggered by updateTimer (same interval as CPU/Memory/Network)
     Process {
-        id: gpuUsageProcess
-        command: ["nvidia-smi", "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits"]
+        id: gpuProcess
+        command: ["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu", "--format=csv,noheader,nounits"]
         running: false
 
         stdout: SplitParser {
             onRead: data => {
-                const usage = parseInt(data.trim());
+                const parts = data.split(",");
+                if (parts.length < 2)
+                    return;
+                const usage = parseInt(parts[0].trim());
+                const temp = parseInt(parts[1].trim());
                 if (!isNaN(usage)) {
                     root.gpuUsage = usage;
                 }
-            }
-        }
-    }
-
-    Process {
-        id: gpuTempProcess
-        command: ["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits"]
-        running: false
-
-        stdout: SplitParser {
-            onRead: data => {
-                const temp = parseInt(data.trim());
                 if (!isNaN(temp)) {
                     root.gpuTemp = temp;
                 }
