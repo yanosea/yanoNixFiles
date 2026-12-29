@@ -63,8 +63,8 @@ in
     # home
     home = {
       activation = {
-        # <repo>/.agents/memory points at the synced notes of that repository; ai
-        # keeps its notes in aistudio's own store, and its copy here is an old one
+        # <repo>/.agents/memory points at the synced notes of that repository; the
+        # ai repo keeps its own notes, so skip the synced copy here
         linkAgentMemory = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
           for notes in "${memory}"/*/; do
             name=$(basename "$notes")

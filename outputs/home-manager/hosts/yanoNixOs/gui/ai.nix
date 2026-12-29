@@ -74,7 +74,7 @@ in
       wayland
     ];
     sessionVariables = {
-      # aistudio's GUI plays video with GStreamer when run outside its nix-shell
+      # GStreamer plugins for GUI video playback outside the app's nix-shell
       GST_PLUGIN_SYSTEM_PATH_1_0 = lib.makeSearchPath "lib/gstreamer-1.0" (
         with pkgs.gst_all_1;
         [

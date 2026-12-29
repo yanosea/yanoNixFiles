@@ -1,7 +1,7 @@
 comfyui:
   # The assets live outside Google Drive, on this machine only: Drive mirrors
-  # to every PC and the models are large. Each one is a row of aistudio's
-  # source database with the URL it came from (`aistudio source asset list`).
+  # to every PC and the models are large. The source list with each model's URL
+  # is kept outside this repository.
   base_path: /home/yanosea/.local/share/ai-assets/
   # Anima (DiT + Qwen3 text encoder): finetunes ship as a diffusion_models file,
   # the text encoder and the qwen_image VAE live beside them.
