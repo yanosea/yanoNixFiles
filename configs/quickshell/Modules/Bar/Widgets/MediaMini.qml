@@ -186,7 +186,7 @@ Item {
             Loader {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.horizontalCenter: parent.horizontalCenter
-                active: showVisualizer && visualizerType == "linear"
+                active: showVisualizer && MediaService.isPlaying && visualizerType == "linear"
                 z: 0
 
                 sourceComponent: LinearSpectrum {
@@ -201,7 +201,7 @@ Item {
             Loader {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.horizontalCenter: parent.horizontalCenter
-                active: showVisualizer && visualizerType == "mirrored"
+                active: showVisualizer && MediaService.isPlaying && visualizerType == "mirrored"
                 z: 0
 
                 sourceComponent: MirroredSpectrum {
@@ -216,7 +216,7 @@ Item {
             Loader {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.horizontalCenter: parent.horizontalCenter
-                active: showVisualizer && visualizerType == "wave"
+                active: showVisualizer && MediaService.isPlaying && visualizerType == "wave"
                 z: 0
 
                 sourceComponent: WaveSpectrum {

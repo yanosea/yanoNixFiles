@@ -87,14 +87,6 @@ Singleton {
         }
     }
 
-    // Fallback: periodically refresh list so UI updates even if not in clip mode
-    Timer {
-        interval: 5000
-        repeat: true
-        running: root.active
-        onTriggered: list()
-    }
-
     // Internal process objects
     Process {
         id: listProc

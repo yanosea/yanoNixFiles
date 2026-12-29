@@ -42,7 +42,7 @@ NPanel {
     // Timer to debounce volume changes
     Timer {
         interval: 100
-        running: true
+        running: root.active || Math.abs(localOutputVolume - AudioService.volume) >= 0.01 || Math.abs(localInputVolume - AudioService.inputVolume) >= 0.01
         repeat: true
         onTriggered: {
             if (Math.abs(localOutputVolume - AudioService.volume) >= 0.01) {
