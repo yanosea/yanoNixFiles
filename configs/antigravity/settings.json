@@ -1,5 +1,6 @@
 {
   "agentMode": "accept-edits",
+  "allowNonWorkspaceAccess": true,
   "colorScheme": "tokyo night",
   "statusLine": {
     "type": "command",
