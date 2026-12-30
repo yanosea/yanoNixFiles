@@ -106,3 +106,6 @@ timeout = 120
 type = "command"
 command = 'python3 "$HOME/.agents/hooks/common_hook.py" --harness auto --event PreCompact'
 timeout = 30
+
+[features]
+xai_subscription_route = true
