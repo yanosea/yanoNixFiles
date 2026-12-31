@@ -30,6 +30,22 @@ let
       platforms = platforms.darwin;
     };
   };
+  # both agents start at login, restart on exit and log to /tmp under their name
+  mkAgent = name: program: path: {
+    enable = true;
+    config = {
+      ProgramArguments = [
+        program
+      ];
+      EnvironmentVariables = {
+        PATH = path;
+      };
+      KeepAlive = true;
+      RunAtLoad = true;
+      StandardErrorPath = "/tmp/${name}.error.log";
+      StandardOutPath = "/tmp/${name}.log";
+    };
+  };
 in
 {
   # home
@@ -46,37 +62,13 @@ in
   launchd = {
     enable = true;
     agents = {
-      borders = {
-        enable = true;
-        config = {
-          ProgramArguments = [
-            "${pkgs.jankyborders}/bin/borders"
-          ];
-          EnvironmentVariables = {
-            PATH = "${config.home.homeDirectory}/.nix-profile/bin:/nix/var/nix/profiles/default/bin:/usr/bin:/bin:/usr/sbin:/sbin";
-          };
-          KeepAlive = true;
-          RunAtLoad = true;
-          StandardErrorPath = "/tmp/borders.error.log";
-          StandardOutPath = "/tmp/borders.log";
-        };
-      };
-      sketchybar = {
-        enable = true;
-        config = {
-          ProgramArguments = [
-            "${pkgs.sketchybar}/bin/sketchybar"
-          ];
-          EnvironmentVariables = {
-            # /opt/homebrew/bin is needed for `aerospace`, which items/spaces.lua shells out to
-            PATH = "/opt/homebrew/bin:/opt/homebrew/sbin:/usr/bin:/bin:/usr/sbin:/sbin:${config.home.homeDirectory}/.nix-profile/bin:/nix/var/nix/profiles/default/bin";
-          };
-          KeepAlive = true;
-          RunAtLoad = true;
-          StandardErrorPath = "/tmp/sketchybar.error.log";
-          StandardOutPath = "/tmp/sketchybar.log";
-        };
-      };
+      borders =
+        mkAgent "borders" "${pkgs.jankyborders}/bin/borders"
+          "${config.home.homeDirectory}/.nix-profile/bin:/nix/var/nix/profiles/default/bin:/usr/bin:/bin:/usr/sbin:/sbin";
+      # /opt/homebrew/bin is needed for `aerospace`, which items/spaces.lua shells out to
+      sketchybar =
+        mkAgent "sketchybar" "${pkgs.sketchybar}/bin/sketchybar"
+          "/opt/homebrew/bin:/opt/homebrew/sbin:/usr/bin:/bin:/usr/sbin:/sbin:${config.home.homeDirectory}/.nix-profile/bin:/nix/var/nix/profiles/default/bin";
     };
   };
 }
