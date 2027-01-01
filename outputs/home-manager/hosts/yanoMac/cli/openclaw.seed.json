@@ -48,13 +48,8 @@
         },
         "openrouter/z-ai/glm-5.3-flash": {
           "params": {
-            "extra_body": {
-              "service_tier": "flex"
-            },
             "provider": {
-              "only": [
-                "fireworks"
-              ]
+              "sort": "price"
             }
           }
         }

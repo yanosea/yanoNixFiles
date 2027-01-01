@@ -89,8 +89,9 @@ let
   # main and dev run the same manager model, and a session may switch to
   # grok on the supergrok login (models.providers.xai) with `/model`
   # openrouter's provider routing per model, as opencode.jsonc sets it. 1214
-  # sorts by price with fp8 and zdr; glm uses fireworks flex. sort keeps
-  # sticky routing and the prompt cache; order turns it off
+  # sorts by price with fp8 and zdr; glm sorts by price with no provider pin,
+  # quantization filter or zdr. sort keeps sticky routing and the prompt cache;
+  # order turns it off
   # the xai login also turns these on, and they call api.x.ai, the separately
   # billed console, rather than the supergrok proxy. web_search stays:
   # tools.web.search pins it to parallel-free
