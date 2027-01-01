@@ -10,6 +10,12 @@ print_info() {
   echo -e "$1"
 }
 
+usage() {
+  echo "Usage: $0 [OPTIONS] <number>" >&2
+  echo "Options:" >&2
+  echo "  -q, --quiet    Suppress notifications" >&2
+}
+
 send_notification() {
   local urgency="$1"
   local title="$2"
@@ -28,9 +34,7 @@ while [[ $# -gt 0 ]]; do
     ;;
   -*)
     print_error "Unknown option: $1"
-    echo "Usage: $0 [OPTIONS] <number>" >&2
-    echo "Options:" >&2
-    echo "  -q, --quiet    Suppress notifications" >&2
+    usage
     exit 1
     ;;
   *)
@@ -42,17 +46,13 @@ done
 
 if [ -z "$BATTERY_LEVEL" ]; then
   print_error "Battery level not specified"
-  echo "Usage: $0 [OPTIONS] <number>" >&2
-  echo "Options:" >&2
-  echo "  -q, --quiet    Suppress notifications" >&2
+  usage
   exit 1
 fi
 
 if ! [[ $BATTERY_LEVEL =~ ^[0-9]+$ ]] || [ "$BATTERY_LEVEL" -gt 100 ] || [ "$BATTERY_LEVEL" -lt 0 ]; then
   print_error "Battery level must be a number between 0-100"
-  echo "Usage: $0 [OPTIONS] <number>" >&2
-  echo "Options:" >&2
-  echo "  -q, --quiet    Suppress notifications" >&2
+  usage
   exit 1
 fi
 
