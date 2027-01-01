@@ -13,8 +13,8 @@
   // every model.body reaches openrouter's provider routing. 1214 sorts by
   // price with fp8 and zdr; Safety Retention endpoints stay eligible because
   // account privacy is not zdr-only. sort keeps sticky routing and with it
-  // the prompt cache; order turns it off. glm stays pinned to fireworks, and
-  // service_tier flex is fireworks' low-priority lane
+  // the prompt cache; order turns it off. glm sorts by price with no provider
+  // pin, quantization filter or zdr
   "providers": {
     "openrouter": {
       "models": {
@@ -22,7 +22,7 @@
           "body": { "provider": { "quantizations": ["fp8"], "sort": "price", "zdr": true } }
         },
         "z-ai/glm-5.3-flash": {
-          "body": { "provider": { "only": ["fireworks"] }, "service_tier": "flex" }
+          "body": { "provider": { "sort": "price" } }
         }
       }
     },
