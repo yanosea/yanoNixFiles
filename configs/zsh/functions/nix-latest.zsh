@@ -3,6 +3,33 @@ _nix_latest_error() {
   printf '\033[31merror: %s\033[0m\n' "$*" >&2
 }
 
+_nix_latest_require_any() {
+  local subcommand=$1
+  if (( $2 == 0 )); then
+    _nix_latest_error "$subcommand requires at least one package"
+    return 1
+  fi
+}
+
+_nix_latest_require_one() {
+  local subcommand=$1
+  if (( $2 != 1 )); then
+    _nix_latest_error "$subcommand accepts only one package"
+    return 1
+  fi
+}
+
+_nix_latest_impure() {
+  local subcommand=$1
+  shift
+  local -a args=(nix "$subcommand" --impure)
+  local pkg
+  for pkg in "$@"; do
+    args+=("github:nixos/nixpkgs/master#$pkg")
+  done
+  NIXPKGS_ALLOW_UNFREE=1 "${args[@]}"
+}
+
 nix-latest() {
   # show help if no arguments provided
   if (( $# == 0 )); then
@@ -14,16 +41,8 @@ nix-latest() {
       # package execution
     run|shell)
       shift
-      if (( $# == 0 )); then
-        _nix_latest_error "run requires at least one package"
-        return 1
-      fi
-      local -a args=(nix shell --impure)
-      local pkg
-      for pkg in "$@"; do
-        args+=("github:nixos/nixpkgs/master#$pkg")
-      done
-      NIXPKGS_ALLOW_UNFREE=1 "${args[@]}"
+      _nix_latest_require_any run "$#" || return 1
+      _nix_latest_impure shell "$@"
       ;;
       # search packages
     search)
@@ -33,46 +52,26 @@ nix-latest() {
       # development environment
     develop|dev)
       shift
-      if (( $# == 1 )); then
-        nix develop "github:nixos/nixpkgs/master#$1"
-      else
-        _nix_latest_error "develop accepts only one package"
-        return 1
-      fi
+      _nix_latest_require_one develop "$#" || return 1
+      nix develop "github:nixos/nixpkgs/master#$1"
       ;;
       # build package
     build)
       shift
-      if (( $# == 0 )); then
-        _nix_latest_error "build requires at least one package"
-        return 1
-      fi
-      local -a args=(nix build --impure)
-      local pkg
-      for pkg in "$@"; do
-        args+=("github:nixos/nixpkgs/master#$pkg")
-      done
-      NIXPKGS_ALLOW_UNFREE=1 "${args[@]}"
+      _nix_latest_require_any build "$#" || return 1
+      _nix_latest_impure build "$@"
       ;;
       # run once
     run-once)
       shift
-      if (( $# == 1 )); then
-        NIXPKGS_ALLOW_UNFREE=1 nix run --impure "github:nixos/nixpkgs/master#$1"
-      else
-        _nix_latest_error "run-once accepts only one package"
-        return 1
-      fi
+      _nix_latest_require_one run-once "$#" || return 1
+      NIXPKGS_ALLOW_UNFREE=1 nix run --impure "github:nixos/nixpkgs/master#$1"
       ;;
       # show package info
     show|info)
       shift
-      if (( $# == 1 )); then
-        nix derivation show "github:nixos/nixpkgs/master#$1"
-      else
-        _nix_latest_error "show accepts only one package"
-        return 1
-      fi
+      _nix_latest_require_one show "$#" || return 1
+      nix derivation show "github:nixos/nixpkgs/master#$1"
       ;;
       # evaluate expression
     eval)
@@ -87,12 +86,8 @@ nix-latest() {
       # show build log
     log)
       shift
-      if (( $# == 1 )); then
-        nix log "github:nixos/nixpkgs/master#$1"
-      else
-        _nix_latest_error "log accepts only one package"
-        return 1
-      fi
+      _nix_latest_require_one log "$#" || return 1
+      nix log "github:nixos/nixpkgs/master#$1"
       ;;
       # show help
     help|-h|--help)
